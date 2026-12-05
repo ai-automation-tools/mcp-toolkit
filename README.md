@@ -65,7 +65,7 @@ Then run a tool from its folder, as its README shows: `cd tools/mcp-frisk` or
 |:---|:---|
 | [`tools/<tool>/`](tools/) | One folder per tool: its own `package.json`, source, tests, demo page, docs, agent skill and `SECURITY.md` (mcp-frisk adds its Cronsole catalog, rugpull-gate its `action.yml`) |
 | [`site/`](site/) | The demo index that links each tool's demo |
-| [`docs/`](docs/) | The suite [roadmap](docs/ROADMAP.md) and [changelog](docs/CHANGELOG.md). Each tool keeps its own under `tools/<tool>/docs/` |
+| [`docs/`](docs/README.md) | The suite [roadmap](docs/ROADMAP.md) and [changelog](docs/CHANGELOG.md). Each tool keeps its own under `tools/<tool>/docs/` |
 | [`.github/workflows/`](.github/workflows/) | CI over every tool (Ubuntu and Windows, plus the Action run the way another repo runs it), the demo site, and the Cronsole catalog publish and drift checks |
 
 ## ➕ Adding a tool
@@ -81,3 +81,9 @@ A new MCP tool comes here as `tools/<name>/`, not as a new repo. It needs a `pac
 MIT. See [LICENSE](LICENSE).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+---
+
+<p align="center">
+  <a href="docs/README.md">Docs</a> · <a href="SECURITY.md">Security</a> · <a href="LICENSE">License</a>
+</p>

@@ -8,6 +8,7 @@
 
 ## 2026-12-04
 
+- *Docs* Added `docs/README.md` as the docs hub (suite roadmap and changelog, links to each tool's docs) and a closing nav row on the root README.
 - *Phase 2* One suite homepage, `mcp-toolkit.ai-automation-tools.dev`, replaces the two tool homepages, which forward to it. The Cronsole catalog moves there; `publish-registry.yml` merges every tool's `registry/`.
 - *Phase 2* Repo renamed `mcp-toolkit`; demos live at `mcp-toolkit-demo.ai-automation-tools.dev` with HTTPS; both tool homepages point here; `mcp-tool-rugpull-gate` archived. *Phase 3* Routines, landing page, apex, org docs, favicons and the agent-skills catalog follow the move.
 - *Phase 1* Folded mcp-tool-rugpull-gate into this repo with its history, as
