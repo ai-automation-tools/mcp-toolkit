@@ -38,6 +38,12 @@ after you've approved it. Both write the Agent Security Suite's
 [inventory format](https://ai-automation-tools.dev/schemas/agent-inventory/v0.1.json), so their
 findings land in the same place as the org's other security tools.
 
+To see them next to the rest of your agent inventory, merge a report into
+[AI Security Command Center](https://github.com/ai-automation-tools/ai-security-command-center),
+the suite's enforcing tool: `mcpfrisk --json > mcp-frisk.json`, then
+`ascc inventory --import mcp-frisk.json`. rugpull-gate's `check --format inventory` output
+imports the same way.
+
 ## 🚀 Quick start
 
 Neither tool is on npm yet. Build both from a clone, with Node 22.18 or newer:
