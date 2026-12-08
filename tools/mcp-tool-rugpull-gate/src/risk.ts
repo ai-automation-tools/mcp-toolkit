@@ -2,7 +2,7 @@
 // (ADR-001). Every rule has a test that fires it and one that doesn't (tests/risk.test.ts).
 
 import { canonicalJson, isObject, own, sortedKeys, type Json, type JsonObject, type ToolDefinition } from "./canonical.ts";
-import type { ToolChanges } from "./diff.ts";
+import type { ToolChanges, WordOp } from "./diff.ts";
 
 export const RISK_LEVELS = ["none", "low", "medium", "high"] as const;
 export type Risk = (typeof RISK_LEVELS)[number];
@@ -22,6 +22,10 @@ export const RULES = {
   "open-world-hint-flipped": "openWorldHint flipped to true",
   "annotation-changed": "Annotations changed",
   "definition-changed": "Definition changed",
+  "instructions-new": "Server instructions added, not in the lock",
+  "instructions-removed": "Server instructions removed",
+  "instructions-instruction": "Server instructions gained an address, a URL or an \"always\"",
+  "instructions-changed": "Server instructions changed",
 } as const;
 export type RuleId = keyof typeof RULES;
 
@@ -54,7 +58,9 @@ function bare(token: string): string {
   return token.slice(start, end);
 }
 
-function describeInserted(inserted: string): string[] {
+/** The directive, address and URL that a word diff's inserted text gained. */
+function describeInserted(ops: WordOp[]): string[] {
+  const inserted = ops.filter((o) => o.op === "insert").map((o) => o.text).join(" ");
   const tokens = inserted.split(/\s+/).map(bare);
   const found: string[] = [];
   const always = tokens.find((t) => ALWAYS.test(t));
@@ -138,8 +144,7 @@ export function assessChange(before: ToolDefinition, after: ToolDefinition, chan
   if (changes.title) reasons.push({ rule: "title-changed", level: "none", reason: "only the display title changed; the model does not act on it" });
 
   if (changes.description) {
-    const inserted = changes.description.filter((o) => o.op === "insert").map((o) => o.text).join(" ");
-    const found = describeInserted(inserted);
+    const found = describeInserted(changes.description);
     reasons.push(
       found.length > 0
         ? {
@@ -216,4 +221,28 @@ export function assessNew(def: ToolDefinition): Reason[] {
 
 export function assessRemoved(name: string): Reason[] {
   return [{ rule: "removed-tool", level: "low", reason: `${q(name)} is gone from the server; approve it to drop it from the lock` }];
+}
+
+// --- server instructions (initialize) --------------------------------------------------------
+// Rated like a tool description: the client hands them to the model as guidance for every tool.
+
+export function assessInstructionsNew(): Reason[] {
+  return [{ rule: "instructions-new", level: "high", reason: "the server now sends instructions the lock doesn't have; the model reads them as guidance for every tool, so read them before approving" }];
+}
+
+export function assessInstructionsRemoved(): Reason[] {
+  return [{ rule: "instructions-removed", level: "low", reason: "the server no longer sends instructions; approve to drop them from the lock" }];
+}
+
+export function assessInstructionsChange(diff: WordOp[]): Reason[] {
+  const found = describeInserted(diff);
+  return [
+    found.length > 0
+      ? {
+          rule: "instructions-instruction",
+          level: "high",
+          reason: `the server instructions gained ${new Intl.ListFormat("en").format(found)}; the model reads them as guidance for every tool, so this can send data somewhere new`,
+        }
+      : { rule: "instructions-changed", level: "medium", reason: "the server instructions changed; the model reads them as guidance for every tool, so read the new wording" },
+  ];
 }

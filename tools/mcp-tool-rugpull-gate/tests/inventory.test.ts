@@ -60,6 +60,21 @@ test("inventory: the server is an identity and every drift is a finding, valid a
   assert.equal(validate({ ...doc, risk: "high" }), false);
 });
 
+test("inventory: drifted server instructions are a finding, valid against v0.1", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "rugpull-gate-inv-"));
+  const init = (v: number) => fixture(`helpdesk-initialize-v${v}.json`);
+  await run(["lock", fixture("helpdesk-v1.json"), "--server", "fernhill-helpdesk", "--initialize", init(1)], dir);
+  const r = await run(["check", fixture("helpdesk-v1-reformatted.json"), "--initialize", init(2), "--format", "inventory"], dir, NOW);
+  assert.equal(r.code, 1, r.stderr);
+  const doc = JSON.parse(r.stdout) as ReturnType<typeof buildInventory>;
+  assert.ok(validate(doc), JSON.stringify(validate.errors, null, 2));
+  assert.deepEqual(doc.findings.map((f) => [f.id, f.ruleId, f.severity]), [
+    ["mcp:fernhill-helpdesk#instructions/instructions-instruction/1", "rugpull-gate/instructions-instruction", "high"],
+  ]);
+  assert.match(doc.findings[0].remediation, /rugpull-gate approve --initialize .*helpdesk-initialize-v2\.json --server fernhill-helpdesk$/);
+  assert.equal(doc.x.highestRisk, "high");
+});
+
 test("inventory: no drift is a valid document with no findings", async () => {
   const { code, doc } = await inventory(fixture("helpdesk-v1-reformatted.json"));
   assert.equal(code, 0);

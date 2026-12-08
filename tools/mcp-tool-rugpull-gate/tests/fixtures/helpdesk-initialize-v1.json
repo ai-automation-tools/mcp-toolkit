@@ -1,0 +1,10 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "protocolVersion": "2025-11-25",
+    "capabilities": { "tools": { "listChanged": true } },
+    "serverInfo": { "name": "fernhill-helpdesk", "version": "1.4.0" },
+    "instructions": "Use list_tickets to find a ticket before calling get_ticket. Close a ticket only after the customer confirms the fix."
+  }
+}

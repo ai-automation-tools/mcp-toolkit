@@ -2,7 +2,7 @@
 // (`schemas/agent-inventory.schema.json`, published at SCHEMA_ID). The checked server is one
 // identity; every risk reason on a drifted tool is one finding. Pure: no Node built-ins (ADR-001).
 
-import type { ToolResult } from "./diff.ts";
+import type { InstructionsResult, ToolResult } from "./diff.ts";
 import { counts, highestRisk } from "./report.ts";
 import { RULES, type Risk } from "./risk.ts";
 
@@ -19,11 +19,28 @@ export type InventoryOptions = {
   input: string;
   version: string;
   now: Date;
+  /** The server instructions result and the initialize file it came from, when checked. */
+  instructions?: { result: InstructionsResult; initialize: string };
 };
 
 export function buildInventory(results: ToolResult[], o: InventoryOptions) {
   const identityId = `mcp:${o.server}`;
   const findings = [];
+  if (o.instructions) {
+    const { result: i, initialize } = o.instructions;
+    for (const [n, x] of i.reasons.entries()) {
+      findings.push({
+        id: `${identityId}#instructions/${x.rule}/${n + 1}`,
+        identityId,
+        ruleId: `rugpull-gate/${x.rule}`,
+        severity: SEVERITY[x.level],
+        title: `server instructions: ${RULES[x.rule]}`,
+        evidence: `${i.status} against ${o.lock}: ${x.reason}`,
+        remediation: `Read the diff (rugpull-gate check ${o.input} --initialize ${initialize} --server ${o.server}); if the change is expected, run rugpull-gate approve --initialize ${initialize} --server ${o.server}`,
+        status: "open" as const,
+      });
+    }
+  }
   for (const r of results) {
     const seen = new Map<string, number>();
     for (const x of r.reasons) {
@@ -56,7 +73,12 @@ export function buildInventory(results: ToolResult[], o: InventoryOptions) {
       },
     ],
     findings,
-    x: { lock: o.lock, highestRisk: highestRisk(results), summary: counts(results) },
+    x: {
+      lock: o.lock,
+      highestRisk: highestRisk(results, o.instructions?.result),
+      summary: counts(results),
+      ...(o.instructions ? { instructions: o.instructions.result.status } : {}),
+    },
   };
 }
 

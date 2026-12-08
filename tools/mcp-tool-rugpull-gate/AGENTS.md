@@ -18,6 +18,9 @@ A lock file for MCP tool definitions, with a diff a tired reviewer can read. The
   plain-language reason. It exits non-zero at or above `--fail-on`.
 - `approve <tool> <tools-list.json>` rewrites that tool's entry in the lock from the given
   `tools/list` (or drops it if the list no longer has it).
+- `--initialize <initialize.json>` on any of the three pins, diffs or approves the server's
+  `initialize` `instructions` string, rated like a tool description. A lock that pins them is
+  `lockVersion` 2; one that doesn't is still written as 1.
 - Output is text, JSON, SARIF 2.1.0 for GitHub code scanning, or the Agent Security Suite's
   agent inventory format (MCP servers as identities, drift as findings).
 - `action.yml` is a composite GitHub Action that runs `check` from `src/` on Node 22 (no
