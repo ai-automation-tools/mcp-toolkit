@@ -35,8 +35,9 @@
 
 > [!WARNING]
 > **Not released yet.** The `mcpfrisk` CLI works: it finds MCP configs, flags shell-injection
-> shapes, inline code, plaintext keys and auto-start settings, and writes text or an agent
-> inventory JSON report. The browser demo page builds (`npm run build` writes it to `_site/`)
+> shapes, inline code, plaintext keys and auto-start settings, and writes text, an agent
+> inventory JSON report or SARIF, with a GitHub Action for CI. The browser demo page builds
+> (`npm run build` writes it to `_site/`)
 > but isn't deployed yet. The [roadmap](docs/ROADMAP.md) says what's left before release.
 
 ## 🎯 What it's for
@@ -145,6 +146,7 @@ mcpfrisk [options] [file ...]
   --repo <dir>          read the repo's configs from this folder, not the current one
   --home <dir>          read per-user configs from this home folder instead of yours
   --json                print an agent inventory document (schema v0.1), not text
+  --sarif               print a SARIF 2.1.0 log for GitHub code scanning, not text
   --fail-on <severity>  exit 1 if a finding is this severe or worse:
                         critical, high, medium, low or info
   -h, --help            show this help
@@ -249,6 +251,45 @@ own: `id` `mcp:<path>`, `kind: other`, tagged `settings`, holding that finding.
 Findings carry `ruleId` `mcp-frisk/<rule>` and the evidence line from the text output. What
 the schema has no field for (files checked, unparseable files and entries) goes in `x`.
 
+### SARIF and the GitHub Action
+
+`--sarif` writes a [SARIF 2.1.0](schemas/sarif-2.1.0.schema.json) log for GitHub code
+scanning: one result per finding, on its file and line, with `ruleId` `mcp-frisk/<rule>`.
+`critical` and `high` findings are errors, `medium` warnings, `low` and `info` notes; every rule
+but `info` ones carries a `security-severity`, so code scanning files them as security alerts.
+File paths are relative to the folder you run from, so run it from the repo root. Unreadable
+and unparseable files aren't findings and aren't in it; the text and JSON reports list them.
+
+[`action.yml`](action.yml) is a composite Action that frisks a repo's own MCP configs (never the
+runner's user configs), uploads the SARIF to code scanning, then prints the text report in the
+log and fails the step at `fail-on`. It runs the CLI straight from its source on Node 22 (it
+calls `actions/setup-node`, so Node 22 stays on `PATH` for later steps) and installs nothing.
+
+```yaml
+on: pull_request
+permissions:
+  contents: read
+  security-events: write   # for the code scanning upload
+jobs:
+  mcp-frisk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ai-automation-tools/mcp-toolkit/tools/mcp-frisk@main   # pin a commit SHA
+```
+
+| Input | Default | What it does |
+|:---|:---|:---|
+| `path` | `.` | The folder whose `.mcp.json`, `.claude/settings*.json`, `.vscode/mcp.json` and `.cursor/mcp.json` are checked. |
+| `fail-on` | `high` | Fail the step at or above this severity. Empty never fails. |
+| `sarif-file` | `mcp-frisk.sarif` | Where the SARIF report goes; also the `sarif-file` output. |
+| `upload` | `true` | Upload the report with `github/codeql-action/upload-sarif`. Needs code scanning on for the repo; `false` only writes the file. |
+| `category` | `mcp-frisk` | The code scanning category. |
+
+This repo's CI runs the Action on its own fixtures with the upload off: it passes on a repo
+with no MCP config and fails on the TrustFall-shaped fixture, and both SARIF reports are
+checked against the schema by [`scripts/check-sarif.ts`](scripts/check-sarif.ts).
+
 ### Browser demo
 
 `npm run build` also writes a paste-and-frisk page to `_site/`: paste a config, or load a
@@ -266,8 +307,9 @@ load ES modules from `file://`, so preview it through any local static server, f
 | Folder | What's inside |
 |:---|:---|
 | [**📚 docs/**](docs/README.md) | The roadmap, the changelog, the spec and build plan, and ADR-001. |
-| [**🧩 src/**](src/) | The CLI. The parser, rules, secret detector and formatter (`jsonc.ts`, `servers.ts`, `rules.ts`, `secrets.ts`, `frisk.ts`, `format.ts`) and the demo's page script (`demo.ts`) import nothing from Node, so the browser demo can load them; discovery, file reading and the JSON report (`discover.ts`, `scan.ts`, `inventory.ts`) are Node-only. |
-| [**📐 schemas/**](schemas/) | The agent inventory schema v0.1, copied unchanged from its published `$id`. |
+| [**🧩 src/**](src/) | The CLI. The parser, rules, secret detector and formatter (`jsonc.ts`, `servers.ts`, `rules.ts`, `secrets.ts`, `frisk.ts`, `format.ts`) and the demo's page script (`demo.ts`) import nothing from Node, so the browser demo can load them; discovery, file reading and the JSON report (`discover.ts`, `scan.ts`, `inventory.ts`) are Node-only. The SARIF report is `sarif.ts`. |
+| [**📐 schemas/**](schemas/) | The agent inventory schema v0.1 and the OASIS SARIF 2.1.0 schema, each copied unchanged from its published `$id`. |
+| [**🤖 action.yml**](action.yml) | The GitHub Action: frisk a repo's MCP configs and upload the SARIF to code scanning. |
 | [**🧪 tests/**](tests/) | `node:test` suites, run with `npm test`, and fixture configs: a repo, a TrustFall-shaped repo, Windows, macOS and Linux homes, and one firing and one passing file per rule. The report is validated against the schema, every output is checked for the planted keys, and the CLI is run with sockets and child processes trapped, the demo with `fetch` and `XMLHttpRequest` stubbed to fail. |
 | [**🤖 skills/**](skills/mcp-frisk/) | An agent skill, [`mcp-frisk`](skills/mcp-frisk/SKILL.md), that teaches Claude Code, Codex and other coding agents to install and run `mcpfrisk` in any repo and read its text, JSON and exit codes. |
 | [**⏰ registry/**](registry/index.json) | The Cronsole template catalog (Registry v1), written by [`scripts/build-registry.ts`](scripts/build-registry.ts) and mirrored to `https://mcp-toolkit.ai-automation-tools.dev/registry/`, merged with the suite's other catalogs, by the *Publish registry* workflow on merge. |
@@ -287,7 +329,9 @@ runs `mcpfrisk --json` on [`tests/fixtures/ci-home/`](tests/fixtures/ci-home/) (
 holding a fake key), and fails unless [`scripts/check-inventory.ts`](scripts/check-inventory.ts)
 finds the report valid and both findings in it. CI also runs
 `node scripts/build-registry.ts --check`, which fails when `registry/` isn't what the builder
-writes, and a daily *Registry drift* workflow checks that the hosted catalog matches it.
+writes, and runs the GitHub Action on the fixtures (see
+[SARIF and the GitHub Action](#sarif-and-the-github-action)); a daily *Registry drift* workflow
+checks that the hosted catalog matches the builder.
 
 Agents working this repo read [AGENTS.md](AGENTS.md) first. Security reports go through
 [SECURITY.md](SECURITY.md), not public issues.
