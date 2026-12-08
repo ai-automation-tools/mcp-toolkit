@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-07
+
+- *Docs* The root README links AI Security Command Center and shows how a mcp-frisk or rugpull-gate inventory report reaches `ascc inventory --import`.
+
 ## 2026-12-04
 
 - *Docs* Added `docs/README.md` as the docs hub (suite roadmap and changelog, links to each tool's docs) and a closing nav row on the root README.
