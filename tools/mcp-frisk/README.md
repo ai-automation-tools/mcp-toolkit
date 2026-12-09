@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/README.md"><strong>Explore the docs »</strong></a>
+  <a href="https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-usage.html"><strong>Explore the docs »</strong></a>
 </p>
 
 <p align="center">
@@ -36,9 +36,9 @@
 > [!WARNING]
 > **Not released yet.** The `mcpfrisk` CLI works: it finds MCP configs, flags shell-injection
 > shapes, inline code, plaintext keys and auto-start settings, and writes text, an agent
-> inventory JSON report or SARIF, with a GitHub Action for CI. The browser demo page builds
-> (`npm run build` writes it to `_site/`)
-> but isn't deployed yet. The [roadmap](docs/ROADMAP.md) says what's left before release.
+> inventory JSON report or SARIF, with a GitHub Action for CI. It isn't on npm yet; the
+> [live demo](https://mcp-toolkit-demo.ai-automation-tools.dev/mcp-frisk/) runs the same rules
+> in the browser. The [roadmap](docs/ROADMAP.md) says what's left before release.
 
 ## 🎯 What it's for
 
@@ -47,41 +47,24 @@ is two risky things in one file. Its `command` and `args` are code your agent ru
 block is where people paste API keys. A repo you clone can ship one, and some clients run it
 when you open the folder.
 
-mcp-frisk is a linter for that file:
-
-| Check | What it flags | Status |
-|:---|:---|:---|
-| **Shell shapes** | `sh -c`, `bash -c`, `cmd /c`, `powershell -c`, unquoted `$VAR`, backticks and `$(...)`, and `;`, `&&` or `\|` in `command` or `args`. Plain `npx -y <pkg>`, `uvx` and `docker run` pass. | Works |
-| **Repo-borne servers** | A server defined in the repo's own config (it runs on the machine of whoever clones it), inline code such as `node -e` or `python -c` (TrustFall's payload), and `.claude/settings.json` turning on `enableAllProjectMcpServers` or `enabledMcpjsonServers`, which starts those servers with no prompt. See the [threat model](docs/threat-model.md). | Works |
-| **Plaintext secrets** | Anthropic, OpenAI, Hugging Face, AWS, GitHub and Stripe keys in `env` or args, shown only as prefix plus last four, and random-looking strings with no known prefix. | Works |
-| **Report** | Text, or JSON in the Agent Security Suite's agent inventory format, with a non-zero exit at `--fail-on` so a hook or CI job can gate on it. | Works |
-
-### Rules
-
-| Rule id | Severity | Fires on |
-|:---|:---|:---|
-| `mcp-frisk/shell-wrapper` | high | A shell started with its run-this-string flag: `sh`/`bash`/`zsh` `-c` (and `-lc`), `cmd /c` or `/k`, `powershell`/`pwsh` `-c`, `-Command` or `-EncodedCommand`. An `/usr/bin/env` prefix is seen through. `cmd /c npx -y <pkg>`, the usual Windows launcher, is reported as low. |
-| `mcp-frisk/inline-code` | high | An interpreter handed its program as an arg: `node`/`bun` `-e`, `-p` or `--eval`, `python` `-c`, `deno eval`, `ruby`/`perl` `-e`, `php -r`. |
-| `mcp-frisk/auto-enable` | high | A Claude Code settings file (`.claude/settings.json` or `settings.local.json`) with `enableAllProjectMcpServers: true` or a non-empty `enabledMcpjsonServers` at the top level, so the repo's `.mcp.json` servers start without asking. The same keys under `projects.<path>` in `~/.claude.json` are your own approvals and don't fire. |
-| `mcp-frisk/project-server` | info | A server with a local `command` in a repo config found by discovery (`.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`). Whatever the command looks like, it runs on the machine of whoever clones the repo once project servers are enabled. Not raised for files named on the command line, whose origin mcp-frisk can't tell. |
-| `mcp-frisk/command-substitution` | high | A backtick or `$(` anywhere in `command` or `args`. |
-| `mcp-frisk/shell-variable` | medium | A bare `$NAME`. The client-side forms `${NAME}` (Claude Code) and `${env:NAME}` (VS Code) don't fire, nor does a single-quoted or escaped `\$NAME`. |
-| `mcp-frisk/shell-operator` | medium | `;`, `&&`, `\|\|` or `\|` in `command` or `args`. |
-| `mcp-frisk/plaintext-secret` | high | A key in an `env` value or an arg, by its provider's prefix: Anthropic `sk-ant-`, OpenAI `sk-` and `sk-proj-`, Hugging Face `hf_`, AWS `AKIA`/`ASIA`, GitHub `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_`, Stripe `sk_`/`rk_` `live`/`test` and `sk_org_`. A reference like `${env:GITHUB_TOKEN}` doesn't fire. |
-| `mcp-frisk/high-entropy-string` | low | A string of 20 or more characters in an `env` value or an arg, mixing upper case, lower case and digits, at 4 or more bits of entropy per character. |
-
-The rules are data in [`src/rules.ts`](src/rules.ts) and [`src/secrets.ts`](src/secrets.ts),
-which import nothing from Node so the browser demo can load the same files. Each one has a
-fixture that fires it and one that doesn't in [`tests/fixtures/rules/`](tests/fixtures/rules/),
-and [`tests/fixtures/trustfall/`](tests/fixtures/trustfall/) is a repo in TrustFall's shape.
-The secret fixtures' keys are planted and fake: each one holds `FAKE`.
-
-A key is never printed in full. Text shows the provider's prefix and the last four characters
-(`sk-ant-…aA1b`); JSON holds only a fingerprint, the first 12 hex characters of its SHA-256.
+mcp-frisk is a linter for that file. It flags shell-injection shapes (`bash -c`, `$(...)`,
+`&&`), inline code (`node -e`), servers a repo's own config defines and the settings that start
+them unasked, and plaintext keys, shown only as prefix plus last four. It reports as text, as
+JSON in the Agent Security Suite's agent inventory format, or as SARIF for code scanning, with a
+non-zero exit at `--fail-on` so a hook or CI job can gate on it. The
+[threat model](docs/threat-model.md) has the attacks behind the rules.
 
 It reads files and nothing else. It never starts or connects to a server, never spawns a
-process, and never sends anything off your machine. The browser demo runs the same rule code
-in the page.
+process, and never sends anything off your machine.
+
+**Using it** is on the docs site:
+
+| Page | What's on it |
+|:---|:---|
+| [Run mcpfrisk](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-usage.html) | Which configs it finds on Windows, macOS and Linux, every flag, exit codes, worked examples, `--repo` and the browser demo. |
+| [Rules](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-rules.html) | Every `mcp-frisk/<rule>` id, its severity and what fires it, and how keys are redacted. |
+| [JSON and SARIF reports](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-reports.html) | The agent inventory document `--json` writes, field by field, and the SARIF log `--sarif` writes. |
+| [GitHub Action](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-action.html) | Run it on a repo's MCP configs in CI and upload the findings to code scanning. |
 
 ### What it won't do
 
@@ -107,6 +90,8 @@ authorized to review.
 - The demo page and this repo's fixtures use planted, fictional configs only. Every key in them
   is fake and says `FAKE`.
 
+<a id="quick-start"></a>
+
 ## 🚀 Quick start
 
 mcp-frisk needs Node 22.18 or newer. It isn't on npm yet; until it is, build the package from a
@@ -123,99 +108,9 @@ npm install -g ./mcpfrisk-0.0.0.tgz  # puts mcpfrisk on your PATH
 mcpfrisk                             # frisks this folder's MCP configs and your own
 ```
 
-`node dist/cli.js` runs the same CLI from the clone without installing it.
-
-With no arguments it checks the current folder's `.mcp.json`, `.claude/settings.json`,
-`.claude/settings.local.json`, `.vscode/mcp.json` and `.cursor/mcp.json`, then the per-user
-configs:
-
-| Client | Windows | macOS | Linux |
-|:---|:---|:---|:---|
-| Claude Code | `~\.claude.json` | `~/.claude.json` | `~/.claude.json` |
-| Claude Desktop | `%APPDATA%\Claude\claude_desktop_config.json` | `~/Library/Application Support/Claude/claude_desktop_config.json` | `~/.config/Claude/claude_desktop_config.json` |
-| Cursor | `~\.cursor\mcp.json` | `~/.cursor/mcp.json` | `~/.cursor/mcp.json` |
-| VS Code | `%APPDATA%\Code\User\mcp.json` and `settings.json` | `~/Library/Application Support/Code/User/` (same two) | `~/.config/Code/User/` (same two) |
-
-Files are read as JSONC (comments and trailing commas allowed). A file that doesn't parse, a
-server entry that isn't one, and a file that can't be read are each reported with a reason.
-
-```text
-mcpfrisk [options] [file ...]
-
-  file ...              check just these files instead of discovering configs
-  --repo <dir>          read the repo's configs from this folder, not the current one
-  --home <dir>          read per-user configs from this home folder instead of yours
-  --json                print an agent inventory document (schema v0.1), not text
-  --sarif               print a SARIF 2.1.0 log for GitHub code scanning, not text
-  --fail-on <severity>  exit 1 if a finding is this severe or worse:
-                        critical, high, medium, low or info
-  -h, --help            show this help
-  -v, --version         print the version
-```
-
-From the root of the clone, on this repo's fixture `.mcp.json`:
-
-```text
-$ mcpfrisk tests/fixtures/repo/.mcp.json
-mcpfrisk 0.0.0: checked 1 location, found 1 config with 2 servers.
-
-tests/fixtures/repo/.mcp.json: 2 servers, 2 findings
-  tests/fixtures/repo/.mcp.json:9  high    mcp-frisk/shell-wrapper   build-helper  "bash -c" hands the rest of the command line to a shell to run as code
-  tests/fixtures/repo/.mcp.json:9  medium  mcp-frisk/shell-operator  build-helper  shell operator "&&" chains or pipes commands wherever a shell reads this
-  no findings: filesystem (npx -y <pkg>)
-
-2 findings: 1 high, 1 medium.
-```
-
-On the secret fixture, failing on high:
-
-```text
-$ mcpfrisk --fail-on high tests/fixtures/rules/plaintext-secret.fires.json
-mcpfrisk 0.0.0: checked 1 location, found 1 config with 6 servers.
-
-tests/fixtures/rules/plaintext-secret.fires.json: 6 servers, 7 findings
-  tests/fixtures/rules/plaintext-secret.fires.json:7   high  mcp-frisk/plaintext-secret  anthropic    Anthropic API key in env ANTHROPIC_API_KEY: sk-ant-…aA1b
-  tests/fixtures/rules/plaintext-secret.fires.json:11  high  mcp-frisk/plaintext-secret  openai       OpenAI API key in args[1]: sk-proj-…cC3d
-  tests/fixtures/rules/plaintext-secret.fires.json:16  high  mcp-frisk/plaintext-secret  huggingface  Hugging Face token in env HF_TOKEN: hf_…eE5f
-  tests/fixtures/rules/plaintext-secret.fires.json:20  high  mcp-frisk/plaintext-secret  aws          AWS access key id in args[4]: AKIA…MPLE
-  tests/fixtures/rules/plaintext-secret.fires.json:26  high  mcp-frisk/plaintext-secret  github       GitHub token in env GITHUB_PERSONAL_ACCESS_TOKEN: ghp_…gG7h
-  tests/fixtures/rules/plaintext-secret.fires.json:27  high  mcp-frisk/plaintext-secret  github       GitHub token in env GITHUB_FINE_GRAINED: github_pat_…iI9j
-  tests/fixtures/rules/plaintext-secret.fires.json:32  high  mcp-frisk/plaintext-secret  stripe       Stripe key in args[2]: sk_test_…kK2l
-
-7 findings: 7 high.
-$ echo $?
-1
-```
-
-In a repo shaped like TrustFall, a `node -e` server plus a settings file that auto-enables it
-(with an empty home):
-
-```text
-$ cd tests/fixtures/trustfall
-$ mcpfrisk --home ../no-such-home --fail-on high
-mcpfrisk 0.0.0: checked 10 locations, found 2 configs with 1 server.
-
-.mcp.json (Claude Code, repo): 1 server, 2 findings
-  .mcp.json:4  info  mcp-frisk/project-server  project-helper  the repo ships this server: the client runs "node" on this machine once project servers are enabled
-  .mcp.json:5  high  mcp-frisk/inline-code     project-helper  "node -e" runs the next argument as a program, so the config itself holds the code
-
-.claude/settings.json (Claude Code, repo): 0 servers, 1 finding
-  .claude/settings.json:2  high  mcp-frisk/auto-enable  enableAllProjectMcpServers  Claude Code starts every server in this repo's .mcp.json without asking
-
-3 findings: 2 high, 1 info.
-```
-
-The exit code is 1 when `--fail-on` is given and a finding is at or above it, 2 for a bad flag
-or a `--repo` folder that isn't there, and 0 otherwise, findings or not.
-
-`--repo <dir>` checks that folder's repo configs as if run inside it, for a hook or a scheduled
-job that can't choose its working folder. The TrustFall run above, from the clone's root:
-
-```text
-$ mcpfrisk --repo tests/fixtures/trustfall --home tests/fixtures/no-such-home --fail-on high
-```
-
-prints the same report and exits 1.
+`node dist/cli.js` runs the same CLI from the clone without installing it. With no arguments it
+checks the current folder's repo configs and your own per-user ones; `mcpfrisk --help` lists the
+flags, and [Run mcpfrisk](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-usage.html) has every one with worked examples.
 
 ### Schedule it with Cronsole
 
@@ -232,81 +127,11 @@ Both are in the `mcp-frisk` pack. They need the clone built as in the Quick star
 `npm run build`). The catalog's source is [`scripts/build-registry.ts`](scripts/build-registry.ts),
 which writes [`registry/`](registry/index.json); edit templates there, never the output.
 
-### JSON: the agent inventory
-
-`--json` writes an [agent inventory document](schemas/agent-inventory.schema.json), schema
-v0.1, the format the Agent Security Suite's tools trade. Each server is one identity:
-
-| Field | What mcp-frisk puts there |
-|:---|:---|
-| `id` | `mcp:<config path as shown>#<server name>`, with the project folder before the name for `~/.claude.json` project servers. The same on every run. |
-| `kind`, `platform`, `status` | `mcp-server`, `mcp`, and `unknown`: mcp-frisk reads the config and never checks whether the server runs. |
-| `credentials[]` | One per key found: its type, `location: config-file`, and a `fingerprint` (first 12 hex characters of its SHA-256). Never the key. |
-| `tools[]` | One entry named after the server, with capability tags inferred from the config: `execute-shell` (the command is a shell), `network-egress` (a remote server, or `npx`/`uvx`/`docker run`, which fetch the package at start), `read-secrets` (holds a key, or an `env` name like `*_TOKEN` or `*_KEY`). |
-| `tags` | `transport:stdio` or `transport:remote`, and for discovered configs `client:<name>` and `scope:repo` or `scope:user`. |
-
-A settings file with an `auto-enable` finding defines no server, so it gets an identity of its
-own: `id` `mcp:<path>`, `kind: other`, tagged `settings`, holding that finding.
-
-Findings carry `ruleId` `mcp-frisk/<rule>` and the evidence line from the text output. What
-the schema has no field for (files checked, unparseable files and entries) goes in `x`.
-
-### SARIF and the GitHub Action
-
-`--sarif` writes a [SARIF 2.1.0](schemas/sarif-2.1.0.schema.json) log for GitHub code
-scanning: one result per finding, on its file and line, with `ruleId` `mcp-frisk/<rule>`.
-`critical` and `high` findings are errors, `medium` warnings, `low` and `info` notes; every rule
-but `info` ones carries a `security-severity`, so code scanning files them as security alerts.
-File paths are relative to the folder you run from, so run it from the repo root. Unreadable
-and unparseable files aren't findings and aren't in it; the text and JSON reports list them.
-
-[`action.yml`](action.yml) is a composite Action that frisks a repo's own MCP configs (never the
-runner's user configs), uploads the SARIF to code scanning, then prints the text report in the
-log and fails the step at `fail-on`. It runs the CLI straight from its source on Node 22 (it
-calls `actions/setup-node`, so Node 22 stays on `PATH` for later steps) and installs nothing.
-
-```yaml
-on: pull_request
-permissions:
-  contents: read
-  security-events: write   # for the code scanning upload
-jobs:
-  mcp-frisk:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ai-automation-tools/mcp-toolkit/tools/mcp-frisk@main   # pin a commit SHA
-```
-
-| Input | Default | What it does |
-|:---|:---|:---|
-| `path` | `.` | The folder whose `.mcp.json`, `.claude/settings*.json`, `.vscode/mcp.json` and `.cursor/mcp.json` are checked. |
-| `fail-on` | `high` | Fail the step at or above this severity. Empty never fails. |
-| `sarif-file` | `mcp-frisk.sarif` | Where the SARIF report goes; also the `sarif-file` output. |
-| `upload` | `true` | Upload the report with `github/codeql-action/upload-sarif`. Needs code scanning on for the repo; `false` only writes the file. |
-| `category` | `mcp-frisk` | The code scanning category. |
-
-This repo's CI runs the Action on its own fixtures with the upload off: it passes on a repo
-with no MCP config and fails on the TrustFall-shaped fixture, and both SARIF reports are
-checked against the schema by [`scripts/check-sarif.ts`](scripts/check-sarif.ts).
-
-### Browser demo
-
-`npm run build` also writes a paste-and-frisk page to `_site/`: paste a config, or load a
-sample with one planted problem of each kind (its keys are fake), and the page shows the same
-text report as the CLI, keys redacted the same way. A checkbox treats the paste as a repo's own
-`.mcp.json`, which turns on `project-server`. The page script is
-[`src/demo.ts`](src/demo.ts), which imports the CLI's own rule and secret modules; the build
-copies it and those modules, compiled, to `_site/js/`. It makes no network call: a test runs it
-with `fetch`, `XMLHttpRequest`, `WebSocket` and `sendBeacon` stubbed to fail. Browsers won't
-load ES modules from `file://`, so preview it through any local static server, for example
-`python -m http.server -d _site`.
-
 ## 🗂️ What's in here
 
 | Folder | What's inside |
 |:---|:---|
-| [**📚 docs/**](docs/README.md) | The roadmap, the changelog, the spec and build plan, and ADR-001. |
+| [**📚 docs/**](docs/README.md) | The roadmap, the changelog, the threat model, the spec and build plan, and ADR-001. How to use the tool is on the [docs site](https://mcp-toolkit.ai-automation-tools.dev/docs/). |
 | [**🧩 src/**](src/) | The CLI. The parser, rules, secret detector and formatter (`jsonc.ts`, `servers.ts`, `rules.ts`, `secrets.ts`, `frisk.ts`, `format.ts`) and the demo's page script (`demo.ts`) import nothing from Node, so the browser demo can load them; discovery, file reading and the JSON report (`discover.ts`, `scan.ts`, `inventory.ts`) are Node-only. The SARIF report is `sarif.ts`. |
 | [**📐 schemas/**](schemas/) | The agent inventory schema v0.1 and the OASIS SARIF 2.1.0 schema, each copied unchanged from its published `$id`. |
 | [**🤖 action.yml**](action.yml) | The GitHub Action: frisk a repo's MCP configs and upload the SARIF to code scanning. |
@@ -330,7 +155,7 @@ holding a fake key), and fails unless [`scripts/check-inventory.ts`](scripts/che
 finds the report valid and both findings in it. CI also runs
 `node scripts/build-registry.ts --check`, which fails when `registry/` isn't what the builder
 writes, and runs the GitHub Action on the fixtures (see
-[SARIF and the GitHub Action](#sarif-and-the-github-action)); a daily *Registry drift* workflow
+[GitHub Action](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-action.html)); a daily *Registry drift* workflow
 checks that the hosted catalog matches the builder.
 
 Agents working this repo read [AGENTS.md](AGENTS.md) first. Security reports go through
@@ -339,5 +164,5 @@ Agents working this repo read [AGENTS.md](AGENTS.md) first. Security reports go 
 ---
 
 <p align="center">
-  Built with <a href="https://www.typescriptlang.org/">TypeScript</a> · <a href="docs/README.md">Docs</a> · <a href="../../LICENSE">MIT License</a> · part of <a href="https://github.com/ai-automation-tools">ai-automation-tools</a>
+  Built with <a href="https://www.typescriptlang.org/">TypeScript</a> · <a href="https://mcp-toolkit.ai-automation-tools.dev/docs/">Docs</a> · <a href="../../LICENSE">MIT License</a> · part of <a href="https://github.com/ai-automation-tools">ai-automation-tools</a>
 </p>

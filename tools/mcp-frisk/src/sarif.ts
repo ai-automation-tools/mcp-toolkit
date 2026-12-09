@@ -11,7 +11,8 @@ import type { FileReport } from "./scan.ts";
 
 export const SARIF_SCHEMA = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json";
 const REPO = "https://github.com/ai-automation-tools/mcp-toolkit";
-const README = `${REPO}/tree/main/tools/mcp-frisk#rules`;
+// Each rule's help link: the rule reference on the suite's docs site.
+const RULES_DOC = "https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-rules.html#rule-reference";
 
 const LEVEL: Record<Severity, "error" | "warning" | "note"> = { critical: "error", high: "error", medium: "warning", low: "note", info: "note" };
 // GitHub bands security-severity: 9.0 and up is critical, 7.0 high, 4.0 medium, above 0 low.
@@ -63,7 +64,7 @@ export function buildSarif(reports: FileReport[], opts: SarifOptions) {
                 id,
                 name: id.replace(/^mcp-frisk\//, ""),
                 shortDescription: { text: title },
-                helpUri: README,
+                helpUri: RULES_DOC,
                 defaultConfiguration: { level: LEVEL[severity] },
                 properties: { tags: ["security", "mcp"], ...(score === undefined ? {} : { "security-severity": score }) },
               };

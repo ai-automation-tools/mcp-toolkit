@@ -14,6 +14,10 @@
 
 ---
 
+These are the project docs: how mcp-frisk is planned and built. How to use it (every flag, the
+rules, the JSON and SARIF reports, the GitHub Action) is on the
+[docs site](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-usage.html).
+
 ## 🗺️ Planning
 
 | Document | What's inside |
