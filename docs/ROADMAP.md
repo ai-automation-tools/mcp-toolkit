@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/now-phase_2:_local_clone-F59E0B?style=for-the-badge" alt="Now: Phase 2">
+  <img src="https://img.shields.io/badge/now-after_public_release-F59E0B?style=for-the-badge" alt="Now: after public release">
   <img src="https://img.shields.io/badge/stage-public_since_2026--11--27-2ea44f?style=for-the-badge" alt="Stage: public since 2026-11-27">
   <a href="../README.md"><img src="https://img.shields.io/badge/↩-README-6B7280?style=for-the-badge" alt="Back to README"></a>
 </p>
@@ -24,7 +24,7 @@ stale, in the same commit.
 - [x] One CI (Ubuntu and Windows) with each tool's extra checks, including rugpull-gate's Action as `uses: ./tools/mcp-tool-rugpull-gate`; one Pages site serving `/mcp-frisk/`, `/mcp-tool-rugpull-gate/` and an index. The root workflows use checkout v7, setup-node v7, upload-pages-artifact v5 and deploy-pages v5, as the NHI Toolkit does — done 2026-12-04
 - [x] Repo, demo, clone and Action URLs in both tools point at `mcp-toolkit`; mcp-frisk's Cronsole templates run `tools/mcp-frisk/dist/cli.js` (0.2.0) — done 2026-12-04
 
-## 🏷️ Phase 2: Rename and hosts
+## 🏷️ Phase 2: Rename and hosts (done 2026-12-06)
 
 - [x] Repo renamed `mcp-frisk` → `mcp-toolkit` — done 2026-12-04: GitHub redirects the old URLs; topics and description set
 - [x] Pages custom domain `mcp-toolkit-demo.ai-automation-tools.dev`, HTTPS enforced; `/`, `/mcp-frisk/` and `/mcp-tool-rugpull-gate/` answer 200 — done 2026-12-04. `mcp-frisk-demo.` no longer serves anything; `mcp-tool-rugpull-gate-demo.` still serves the archived repo's last build
@@ -50,5 +50,6 @@ Nothing below blocks go-live.
 
 ### Growth
 
-- [ ] One suite homepage at `mcp-toolkit.ai-automation-tools.dev` covering both tools, with the Cronsole catalog at `/registry/`; the two tool homepages forward to it
+The suite's routines work each tool's own roadmap (`tools/<tool>/docs/ROADMAP.md`); the runway checks count those too.
+
 - [ ] The next MCP tool lands as `tools/<name>/`, not a new repo

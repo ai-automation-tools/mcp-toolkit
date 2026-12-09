@@ -6,6 +6,10 @@
 
 ---
 
+
+## 2026-12-09
+
+- Roadmap: Phase 2 marked done (2026-12-06) and the badge moved to after public release. Removed the open "one suite homepage" item under Growth: it duplicated the Phase 2 item done on 2026-12-04 (mcp-toolkit-site #4).
 ## 2026-12-08
 
 - *Security* A root `.gitleaksignore` suppresses one gitleaks false positive in history: the planted fake Stripe test key in the secret detector's fixture, at its path from before the move to `tools/mcp-frisk/`, which `.gitleaks.toml` no longer covers.
