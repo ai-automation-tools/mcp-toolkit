@@ -98,6 +98,35 @@ jobs:
           test -s "$CLEAN_SARIF"
           node scripts/validate-sarif.ts "$RUNNER_TEMP/drift.sarif"
 
+      # mcp-frisk's composite Action (tools/mcp-frisk/action.yml), run the way another repo would
+      # run it but with the code scanning upload off: it passes on this checkout's root, which has
+      # no MCP config, fails at its default --fail-on high on the TrustFall-shaped fixture repo, and
+      # both SARIF reports validate against SARIF 2.1.0, the second with the planted findings in it.
+      - name: "mcp-frisk: Action passes on a repo with no MCP config"
+        uses: ./tools/mcp-frisk
+        with:
+          upload: "false"
+          sarif-file: ${{ runner.temp }}/frisk-clean.sarif
+
+      - name: "mcp-frisk: Action fails on the planted TrustFall repo"
+        id: frisk-planted
+        continue-on-error: true
+        uses: ./tools/mcp-frisk
+        with:
+          path: tools/mcp-frisk/tests/fixtures/trustfall
+          upload: "false"
+          sarif-file: ${{ runner.temp }}/frisk-planted.sarif
+
+      - name: "mcp-frisk: Action results are right"
+        working-directory: tools/mcp-frisk
+        shell: bash
+        env:
+          PLANTED_OUTCOME: ${{ steps.frisk-planted.outcome }}
+        run: |
+          test "$PLANTED_OUTCOME" = failure
+          node scripts/check-sarif.ts "$RUNNER_TEMP/frisk-clean.sarif"
+          node scripts/check-sarif.ts "$RUNNER_TEMP/frisk-planted.sarif" mcp-frisk/project-server mcp-frisk/inline-code mcp-frisk/auto-enable
+
   inventory:
     name: "mcp-frisk: inventory output validates"
     runs-on: ubuntu-latest

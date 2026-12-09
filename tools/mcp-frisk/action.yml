@@ -1,0 +1,67 @@
+name: mcp-frisk
+description: Lint a repo's MCP configs for shell-injection shapes, inline code, plaintext keys and auto-start settings, and upload the findings to code scanning. Offline; never starts a server.
+author: ai-automation-tools
+branding:
+  icon: shield
+  color: orange
+
+inputs:
+  path:
+    description: The folder whose .mcp.json, .claude/settings*.json, .vscode/mcp.json and .cursor/mcp.json are checked, relative to the workspace.
+    default: .
+  fail-on:
+    description: Fail the step when a finding is this severe or worse (critical, high, medium, low or info). Empty never fails.
+    default: high
+  sarif-file:
+    description: Where to write the SARIF report.
+    default: mcp-frisk.sarif
+  upload:
+    description: Upload the SARIF report to code scanning (needs `security-events write`). `false` only writes the file.
+    default: "true"
+  category:
+    description: The code scanning category for the upload.
+    default: mcp-frisk
+
+outputs:
+  sarif-file:
+    description: Path of the SARIF report.
+    value: ${{ steps.sarif.outputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    # The CLI runs straight from this action's src/ with Node's type stripping (22.18+). It has
+    # no runtime dependencies, so there is nothing to install.
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: 22
+
+    # Repo configs only: --home points at an empty folder, so the runner's own user configs are
+    # never read. Inputs reach the shell as environment variables, never pasted into the script.
+    - name: Write the SARIF report
+      id: sarif
+      shell: bash
+      env:
+        REPO: ${{ inputs.path }}
+        SARIF: ${{ inputs.sarif-file }}
+      run: |
+        node "$GITHUB_ACTION_PATH/src/cli.ts" --repo "$REPO" --home "$RUNNER_TEMP/mcp-frisk-no-home" --sarif > "$SARIF"
+        echo "sarif-file=$SARIF" >> "$GITHUB_OUTPUT"
+
+    - name: Upload to code scanning
+      if: ${{ inputs.upload == 'true' }}
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ steps.sarif.outputs.sarif-file }}
+        category: ${{ inputs.category }}
+
+    - name: Check against fail-on
+      shell: bash
+      env:
+        REPO: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        args=(--repo "$REPO" --home "$RUNNER_TEMP/mcp-frisk-no-home")
+        if [ -n "$FAIL_ON" ]; then args+=(--fail-on "$FAIL_ON"); fi
+        node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}"

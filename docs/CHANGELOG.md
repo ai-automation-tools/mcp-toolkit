@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-08
+
+- *Security* A root `.gitleaksignore` suppresses one gitleaks false positive in history: the planted fake Stripe test key in the secret detector's fixture, at its path from before the move to `tools/mcp-frisk/`, which `.gitleaks.toml` no longer covers.
+
+## 2026-12-07
+
+- *Docs* The root README links AI Security Command Center and shows how a mcp-frisk or rugpull-gate inventory report reaches `ascc inventory --import`.
+
 ## 2026-12-04
 
 - *Docs* Added `docs/README.md` as the docs hub (suite roadmap and changelog, links to each tool's docs) and a closing nav row on the root README.

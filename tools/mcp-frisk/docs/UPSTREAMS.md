@@ -35,6 +35,7 @@ source. `—` means never checked.
 | Upstream | What the code assumes | Code | Check at | Last checked |
 |:---|:---|:---|:---|:---|
 | **Agent inventory schema v0.1** | `--json` output validates against the vendored `schemas/agent-inventory.schema.json`, which CI compares byte for byte with the published copy. Extras go under `x`; findings use `ruleId` `mcp-frisk/<rule>` | `src/inventory.ts`, `schemas/agent-inventory.schema.json`, `scripts/check-inventory.ts`, `.github/workflows/ci.yml` | https://ai-automation-tools.dev/schemas/agent-inventory/v0.1.json | 2026-11-30 |
+| **SARIF 2.1.0 and GitHub code scanning** | `--sarif` validates against the vendored OASIS schema `schemas/sarif-2.1.0.schema.json` (the same file rugpull-gate vendors). Code scanning also needs a driver name and, on every result, a `ruleId`, `message.text` and a location with `startLine`; it reads `security-severity` (9.0+ critical, 7.0+ high, 4.0+ medium) and `partialFingerprints` | `src/sarif.ts`, `scripts/check-sarif.ts`, `action.yml` | docs.github.com/en/code-security/code-scanning/integrating-with-code-scanning/sarif-support-for-code-scanning | — |
 
 ## Platform and tooling
 
@@ -43,6 +44,7 @@ source. `—` means never checked.
 | **Node.js** | `engines.node: ">=22.18"` (runs `.ts` files natively, so `scripts/*.ts` and `node --test` need no loader); CI pins 22. Node 22 is in maintenance and reaches end of life 2027-04-30; 24 is the active LTS and 26 is current (nodejs/Release schedule.json, read 2026-11-30) | `package.json`, `.github/workflows/ci.yml`, `.github/workflows/pages.yml` | nodejs.org/en/about/previous-releases (EOL dates) | 2026-11-30 |
 | **TypeScript** | `~6.0` with `erasableSyntaxOnly`; sources import each other with `.ts` extensions. TypeScript 7.0 is out, but typescript-eslint 8.74 peers `typescript >=4.8.4 <6.1.0`, so `~6.0` stays until it supports 7 (typescript-eslint issue 10940, open 2026-11-30) | `package.json`, `tsconfig.json`, `tsconfig.build.json` | devblogs.microsoft.com/typescript | 2026-11-30 |
 | **GitHub Actions** | `actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-pages-artifact@v3`, `actions/deploy-pages@v4`; Dependabot ignores majors. Latest on 2026-11-30: checkout v7.0.1, setup-node v7.1.0, upload-pages-artifact v5.0.0, deploy-pages v5.0.1 | `.github/workflows/ci.yml`, `.github/workflows/pages.yml` | github.com/actions/checkout/releases ; github.com/actions/setup-node/releases ; github.com/actions/deploy-pages/releases | 2026-11-30 |
+| **The composite Action's own steps** | `action.yml` calls `actions/setup-node@v7` (Node 22) and `github/codeql-action/upload-sarif@v4` (v4.39.5 latest on 2026-12-07) | `action.yml` | github.com/github/codeql-action/releases | — |
 | **GitHub Pages** | The demo deploys from the `Pages` workflow (`build_type=workflow`); every page path is relative so it works under `/mcp-frisk/` and on the custom domain `mcp-frisk-demo.ai-automation-tools.dev` | `.github/workflows/pages.yml`, `scripts/build-site.ts` | docs.github.com/en/pages | 2026-11-30 |
 
 ## Dev dependency majors

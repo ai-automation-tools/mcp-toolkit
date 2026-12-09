@@ -12,8 +12,9 @@ Code, Claude Desktop, Cursor and VS Code), parses every server entry, and flags
 keys in `env` or `args`, servers a repo's own config defines, and a repo
 `.claude/settings.json` that starts those servers without asking (Slice 1b, the
 [threat model](docs/threat-model.md)'s answer to TrustFall). It
-prints findings as text, or as JSON in the Agent Security Suite's agent inventory format, and
-exits non-zero above `--fail-on`. A static browser demo on GitHub Pages runs the same rule code
+prints findings as text, as JSON in the Agent Security Suite's agent inventory format, or as
+SARIF for GitHub code scanning, and exits non-zero above `--fail-on`. A composite Action
+(`action.yml`) runs it in CI and uploads the SARIF. A static browser demo on GitHub Pages runs the same rule code
 on a pasted config.
 
 The wedge against the existing scanners: it never starts a server, never needs an account,
