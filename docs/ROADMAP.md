@@ -48,6 +48,11 @@ stale, in the same commit.
 
 Nothing below blocks go-live.
 
+### 🛡️ Baseline audit fixes (2026-12-09)
+
+- [ ] **Release workflow.** `.github/workflows/release.yml` runs on a `v*` tag: lint, test and build, then packs both workspaces (`npm pack -w tools/<name>`) and attaches both tarballs plus a `SHA256SUMS` file to a GitHub release. Only that job gets `permissions: contents: write`; nothing publishes to npm yet. Done when `actionlint` passes and a `workflow_dispatch` dry run (no release created) builds the assets and the checksum file. *(ECC baseline audit, 2026-12-09)*
+- [ ] **First release: `0.1.0` on npm.** Bump both packages from `0.0.0`, add an `NPM_TOKEN` secret, add `npm publish --provenance` to the release workflow and push the first `v0.1.0` tag, so the README's `npx mcpfrisk` runs. *(ECC baseline audit, 2026-12-09)* 🔒 Needs owner
+
 ### Growth
 
 The suite's routines work each tool's own roadmap (`tools/<tool>/docs/ROADMAP.md`); the runway checks count those too.
