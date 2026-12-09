@@ -1,0 +1,4 @@
+# A planted fake Stripe test key (it holds FAKE) in the secret detector's rule fixture, from before
+# the fixture moved to tools/mcp-frisk/. .gitleaks.toml allows the new path only, so the old one
+# still shows up in history scans. Not a secret.
+661c1a6e5f5efd5f34e5cb6e3a04b31d63bc2f2b:tests/fixtures/rules/plaintext-secret.fires.json:stripe-access-token:32
