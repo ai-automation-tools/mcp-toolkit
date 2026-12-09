@@ -77,18 +77,21 @@ whitespace alone never show as a change.
 | `rugpull-gate lock <tools-list.json> --server <id>` | Locks every tool under server `<id>`. Replaces that server's entry, keeps any other server's. |
 | `rugpull-gate check <tools-list.json>` | Diffs the file against the lock and prints the report. |
 | `rugpull-gate approve <tool> <tools-list.json>` | Accepts one tool's definition into the lock, or drops it if the file no longer lists it. Every other entry is left as is. |
+| `rugpull-gate approve --initialize <initialize.json>` | Accepts the server's `instructions` into the lock, or drops them if the server no longer sends any. |
 
 | Flag | Applies to | Meaning |
 |:---|:---|:---|
 | `--server <id>` | all | Server id in the lock. Required for `lock`; for `check` and `approve`, only when the lock holds more than one server. |
+| `--initialize <initialize.json>` | all | A saved `initialize` response. `lock` pins its `instructions`, `check` diffs them like a description (required once the lock pins them), `approve` accepts them. |
 | `--lock <path>` | all | Lock file. Default `mcp-tools.lock.json` in the current folder. |
 | `--fail-on low\|medium\|high` | `check` | Exit 1 when any tool's risk is at or above this. Default `low`. |
 | `--format text\|json\|inventory\|sarif` | `check` | Report format. Default `text`. |
 | `--version`, `--help` / `-h` | | Version or usage. |
 
 **Exit codes:** `0` nothing reached `--fail-on`; `1` something did; `2` bad input (bad
-arguments, an unreadable or invalid `tools/list`, a missing lock on `check`/`approve`, or a
-lock file that can't be verified). `lock` and `approve` never overwrite a corrupt lock: they
+arguments, an unreadable or invalid `tools/list` or `initialize` file, a missing lock on
+`check`/`approve`, a lock file that can't be verified, or `check` without `--initialize` on a
+lock that pins instructions). `lock` and `approve` never overwrite a corrupt lock: they
 refuse with exit 2.
 
 ## Reading the output

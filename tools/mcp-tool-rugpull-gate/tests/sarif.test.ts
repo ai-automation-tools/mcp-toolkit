@@ -60,6 +60,23 @@ test("sarif: every drift with a risk is a located result, valid for code scannin
   assert.equal(webhook.partialFingerprints["rugpullGate/v1"], "fernhill-helpdesk/close_ticket/external-destination-property/1");
 });
 
+test("sarif: drifted server instructions are a result on the instructions line", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "rugpull-gate-sarif-"));
+  for (const f of ["helpdesk-v1.json", "helpdesk-initialize-v1.json", "helpdesk-initialize-v2.json"]) copyFileSync(fixture(f), join(dir, f));
+  await run(["lock", "helpdesk-v1.json", "--server", "fernhill-helpdesk", "--initialize", "helpdesk-initialize-v1.json"], dir);
+  const r = await run(["check", "helpdesk-v1.json", "--initialize", "helpdesk-initialize-v2.json", "--format", "sarif"], dir);
+  assert.equal(r.code, 1, r.stderr);
+  const doc = JSON.parse(r.stdout) as ReturnType<typeof buildSarif>;
+  assert.deepEqual(validateSarif(doc), []);
+  const [result] = doc.runs[0].results;
+  assert.equal(doc.runs[0].results.length, 1);
+  assert.equal(result.ruleId, "rugpull-gate/instructions-instruction");
+  assert.equal(result.locations[0].physicalLocation.artifactLocation.uri, "helpdesk-initialize-v2.json");
+  const lines = readFileSync(join(dir, "helpdesk-initialize-v2.json"), "utf8").split(/\r?\n/);
+  assert.match(lines[result.locations[0].physicalLocation.region.startLine - 1], /"instructions":/);
+  assert.equal(result.partialFingerprints["rugpullGate/v1"], "fernhill-helpdesk/initialize.instructions/instructions-instruction/1");
+});
+
 test("sarif: key order and whitespace alone give no results and exit 0", async () => {
   const { code, doc } = await sarif("helpdesk-v1-reformatted.json");
   assert.equal(code, 0);

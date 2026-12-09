@@ -91,11 +91,40 @@ export function canonicaliseTool(raw: unknown, where: string): ToolDefinition {
   return sortDeep(out) as ToolDefinition;
 }
 
-/** "sha256:<hex>" of the canonical JSON, through Web Crypto (Node and browsers both have it). */
-export async function hashDefinition(def: ToolDefinition): Promise<string> {
+/** "sha256:<hex>" of the canonical JSON, through Web Crypto (Node and browsers both have it).
+ * Takes a tool definition, or a server's instructions string (hashed as its JSON string). */
+export async function hashDefinition(def: Json): Promise<string> {
   const bytes = new TextEncoder().encode(canonicalJson(def));
   const digest = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", bytes));
   return HASH_PREFIX + Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The `instructions` string from a saved `initialize` response (the JSON-RPC response or its
+ * `result`), or undefined when the server sends none. Absent, null and "" are all "none",
+ * as for a tool description. */
+export function parseInitialize(text: string, label: string): string | undefined {
+  if (text.trim() === "") throw new InputError(`${label} is empty`);
+  let doc: unknown;
+  try {
+    doc = JSON.parse(text);
+  } catch {
+    throw new InputError(`${label} is not valid JSON`);
+  }
+  if (!isObject(doc)) throw new InputError(`${label} is not an initialize response`);
+  if (own(doc, "error") !== undefined) {
+    throw new InputError(`${label} is a JSON-RPC error response, not an initialize result`);
+  }
+  const result = own(doc, "result");
+  const body = isObject(result) ? result : doc;
+  // protocolVersion is required in every InitializeResult; without it this is some other file
+  // (a tools/list, say), and reading it as "no instructions" would hide a removal.
+  if (typeof own(body, "protocolVersion") !== "string") {
+    throw new InputError(`${label} is not an initialize response (no "protocolVersion")`);
+  }
+  const v = own(body, "instructions");
+  if (v === undefined || v === null || v === "") return undefined;
+  if (typeof v !== "string") throw new InputError(`${label}: "instructions" is not a string`);
+  return v;
 }
 
 /** Parse a saved tools/list response: a JSON-RPC response, its `result`, or `{ tools: [...] }`. */
