@@ -9,6 +9,8 @@ import { RULES, type Risk, type RuleId } from "./risk.ts";
 
 export const SARIF_SCHEMA = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json";
 const REPO = "https://github.com/ai-automation-tools/mcp-toolkit";
+// Each rule's help link: the rule reference on the suite's docs site.
+const RULES_DOC = "https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-tool-rugpull-gate-risk.html#rule-reference";
 
 const LEVEL: Record<Risk, "error" | "warning" | "note" | "none"> = { high: "error", medium: "warning", low: "note", none: "none" };
 // GitHub bands security-severity: 7.0 and up is high, 4.0 to 6.9 medium, below 4.0 low.
@@ -108,7 +110,7 @@ export function buildSarif(results: ToolResult[], o: SarifOptions) {
               id: `rugpull-gate/${id}`,
               name: id,
               shortDescription: { text: RULES[id] },
-              helpUri: `${REPO}#readme`,
+              helpUri: RULES_DOC,
               defaultConfiguration: { level: LEVEL[level] },
               properties: { tags: ["security", "mcp"], "security-severity": SECURITY_SEVERITY[level] },
             })),

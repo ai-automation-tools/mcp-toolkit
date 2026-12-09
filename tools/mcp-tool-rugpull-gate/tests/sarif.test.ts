@@ -57,6 +57,8 @@ test("sarif: every drift with a risk is a located result, valid for code scannin
   const lock = readFileSync(join(dir, "mcp-tools.lock.json"), "utf8").split(/\r?\n/);
   assert.match(lock[removed.locations[0].physicalLocation.region.startLine - 1], /"delete_ticket"/);
   assert.equal(run0.tool.driver.rules[0].properties["security-severity"], "8.0");
+  // Help links go to the rule reference on the docs site, not a repo README.
+  assert.equal(run0.tool.driver.rules[0].helpUri, "https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-tool-rugpull-gate-risk.html#rule-reference");
   assert.equal(webhook.partialFingerprints["rugpullGate/v1"], "fernhill-helpdesk/close_ticket/external-destination-property/1");
 });
 

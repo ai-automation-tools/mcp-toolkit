@@ -14,6 +14,10 @@
 
 ---
 
+These are the project docs: how mcp-tool-rugpull-gate is planned and built. How to use it (every
+command and flag, the risk levels and rule ids, the report formats, the GitHub Action) is on the
+[docs site](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-tool-rugpull-gate-usage.html).
+
 ## 🗺️ Planning
 
 | Document | What's inside |
