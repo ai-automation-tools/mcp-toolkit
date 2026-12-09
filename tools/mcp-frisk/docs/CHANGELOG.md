@@ -15,6 +15,7 @@ Entries that close a roadmap item carry the roadmap phase in italics.
 
 ## Unreleased
 
+- User docs moved to the suite's docs site, [https://mcp-toolkit.ai-automation-tools.dev/docs/](https://mcp-toolkit.ai-automation-tools.dev/docs/): how to run `mcpfrisk`, the rules, the JSON and SARIF reports and the GitHub Action are pages there, and the README keeps install, the Cronsole templates and the Won't list. SARIF rules' `helpUri` now opens the rule reference page. *Next slices*
 - The Cronsole catalog is published at `mcp-toolkit.ai-automation-tools.dev/registry/`, the suite homepage; `mcp-frisk.ai-automation-tools.dev` forwards there.
 - Moved into the [MCP Toolkit](../../../README.md) suite repo as `tools/mcp-frisk/` (2026-12-04), next to mcp-tool-rugpull-gate. The repo was renamed `mcp-frisk` → `mcp-toolkit`; the demo is now `mcp-toolkit-demo.ai-automation-tools.dev/mcp-frisk/`. The Cronsole templates run `<clone>/tools/mcp-frisk/dist/cli.js` (0.2.0), and the inventory report's `producer.url` is the suite repo. Install, lint, test and build run from the suite root.
 

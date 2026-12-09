@@ -94,7 +94,7 @@ instead and shows paths relative to it; a `--repo` folder that isn't there exits
 | `mcp-frisk/project-server` | info | Any local-command server in a discovered repo config |
 
 `npx -y <pkg>`, `uvx` and `docker run` pass. No rule emits `critical` today, so
-`--fail-on critical` never fails. The repo's README has the full rule text.
+`--fail-on critical` never fails. The full rule text is at https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-rules.html.
 
 ## Reading the text output
 
