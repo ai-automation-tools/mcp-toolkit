@@ -21,12 +21,13 @@ test("the trap works: a socket or a child process under it is reported", () => {
   assert.match(r.stderr, /NO-IO VIOLATION: net\.connect, child_process\.spawnSync, fetch/);
 });
 
-test("the CLI frisks fixtures in text and JSON with sockets and processes blocked", () => {
+test("the CLI frisks fixtures in text, JSON and SARIF with sockets and processes blocked", () => {
   const home = join(fixtures, "homes", "linux");
   const runs = [
     node([cli, "--home", home]),
     node([cli, "--json", "--home", home]),
     node([cli, "--fail-on", "high", join(fixtures, "rules", "plaintext-secret.fires.json")]),
+    node([cli, "--sarif", "--home", home]),
   ];
   for (const r of runs) {
     assert.doesNotMatch(r.stderr, /NO-IO VIOLATION/);
@@ -37,4 +38,5 @@ test("the CLI frisks fixtures in text and JSON with sockets and processes blocke
   assert.equal(JSON.parse(runs[1].stdout).schemaVersion, "0.1");
   assert.equal(runs[2].status, 1);
   assert.match(runs[2].stdout, /sk-ant-…aA1b/);
+  assert.equal(JSON.parse(runs[3].stdout).version, "2.1.0");
 });

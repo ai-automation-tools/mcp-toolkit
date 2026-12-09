@@ -52,6 +52,7 @@ mcpfrisk [options] [file ...]
   --repo <dir>          read the repo's configs from this folder, not the current one
   --home <dir>          read per-user configs from this home folder instead of yours
   --json                print an agent inventory document (schema v0.1), not text
+  --sarif               print a SARIF 2.1.0 log for GitHub code scanning, not text
   --fail-on <severity>  exit 1 if a finding is this severe or worse:
                         critical, high, medium, low or info
   -h, --help            show this help
@@ -174,7 +175,10 @@ mcpfrisk --home ./no-such-home --fail-on high          # text in the log, exit 1
 mcpfrisk --home ./no-such-home --json > mcp-inventory.json   # artifact for later review
 ```
 
-Use `--fail-on medium` for a stricter gate. Pair it with a check that `x.files[].status` has
+On GitHub, the suite's Action does the same and uploads a SARIF report to code scanning:
+`uses: ai-automation-tools/mcp-toolkit/tools/mcp-frisk@<sha>` (inputs `path`, `fail-on`,
+`sarif-file`, `upload`; the job needs `security-events: write`). `mcpfrisk --sarif` writes the
+same log anywhere. Use `--fail-on medium` for a stricter gate. Pair it with a check that `x.files[].status` has
 no `unparseable` entry if a broken config should fail the build.
 
 **Feed another tool.** The `--json` report is the Agent Security Suite's inventory format; pass
