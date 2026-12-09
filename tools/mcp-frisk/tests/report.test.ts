@@ -119,6 +119,7 @@ test("no output ever holds a fixture secret in full", () => {
     run({ ...base, argv: ["--json"] }),
     run({ ...base, argv: ALL_FIXTURES }),
     run({ ...base, argv: ["--json", ...ALL_FIXTURES] }),
+    run({ ...base, argv: ["--sarif", ...ALL_FIXTURES] }),
     run({ ...base, argv: ["--fail-on", "low", ...ALL_FIXTURES] }),
   ];
   for (const r of outputs) {

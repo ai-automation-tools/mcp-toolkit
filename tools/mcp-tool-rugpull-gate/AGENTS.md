@@ -18,6 +18,9 @@ A lock file for MCP tool definitions, with a diff a tired reviewer can read. The
   plain-language reason. It exits non-zero at or above `--fail-on`.
 - `approve <tool> <tools-list.json>` rewrites that tool's entry in the lock from the given
   `tools/list` (or drops it if the list no longer has it).
+- `--initialize <initialize.json>` on any of the three pins, diffs or approves the server's
+  `initialize` `instructions` string, rated like a tool description. A lock that pins them is
+  `lockVersion` 2; one that doesn't is still written as 1.
 - Output is text, JSON, SARIF 2.1.0 for GitHub code scanning, or the Agent Security Suite's
   agent inventory format (MCP servers as identities, drift as findings).
 - `action.yml` is a composite GitHub Action that runs `check` from `src/` on Node 22 (no
@@ -115,11 +118,38 @@ Carried from the spec. If a roadmap item seems to need one of these, stop and fl
 - Commit messages: plain imperative sentences ("Add the lock command"), no Conventional
   Commit prefixes.
 
+## Docs site
+
+mcp-tool-rugpull-gate's user docs are its sidebar group on the suite's docs site,
+<https://mcp-toolkit.ai-automation-tools.dev/docs/>, in the `mcp-toolkit-site` repo's `docs/`
+(cloned beside the suite repo as `mcp-toolkit-site`). This repo keeps setup (the README's Quick
+start) and project docs (`docs/`); never put a user guide back in the repo.
+
+**A change needs a docs update** when it adds or changes behaviour a user sees; fixes a bug the
+pages describe, work around or list as a limit; adds, renames or removes a command, flag, exit
+code, risk rule or level, report field, lock-file field or Action input; or changes the security
+model. Refactors, tests and changes no user can notice need none.
+
+| Page | Covers |
+|:---|:---|
+| `docs/index.html` | The suite intro and its cards (a new page gets one) |
+| `docs/mcp-tool-rugpull-gate-usage.html` | Commands, flags (`--help` text), exit codes, the input format, the worked lock and check, `approve`, what the hash covers, `--initialize` and server instructions, the browser demo |
+| `docs/mcp-tool-rugpull-gate-risk.html` | The risk levels, `--fail-on`, annotation-hint defaults, every rule id with its level and trigger, and the limits. `src/sarif.ts` links its `#rule-reference` as each rule's `helpUri` |
+| `docs/mcp-tool-rugpull-gate-reports.html` | `--format json`, `inventory` (identity, findings, `x`) and `sarif` (levels, `security-severity`, locations, fingerprints) |
+| `docs/mcp-tool-rugpull-gate-action.html` | `action.yml`: what it runs, the workflow snippet, every input |
+
+**How:** edit the HTML by hand in a worktree of the site repo, on a branch named exactly like
+this PR's branch (the org PR sweep pairs them by name and merges the site PR first), and link the
+two PRs both ways. A new `h2`/`h3` needs an `id`, `tabindex="-1"` and an outline entry; a new page
+goes in the sidebar of every `docs/*.html`. Every PR body has a `Docs site:` line: the site PR's
+link, or `no change` and why.
+
 ## What "done" means for a roadmap item
 
 1. The item's own text is true of the code, checked by running it.
 2. `npm run lint`, `npm test` and `npm run build` pass, and new behaviour has a test.
-3. Anything the change made untrue is fixed: `README.md`, `docs/`, this file.
+3. Anything the change made untrue is fixed: `README.md`, `docs/`, this file, and the docs
+   site pages (*Docs site* above).
 4. `docs/CHANGELOG.md` has a line for it, tagged with the roadmap phase in italics, in the
    same commit that flips the box to `- [x]` with a dated note.
 5. It's on a `roadmap/auto-<date>` branch with a PR into `main`. Never push to `main`.

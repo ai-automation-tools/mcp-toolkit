@@ -1,8 +1,18 @@
 // Compare a locked server against a fresh tools/list. Pure: no Node built-ins (ADR-001).
 
 import { canonicalJson, hashDefinition, isObject, sortedKeys, type Json, type ToolDefinition } from "./canonical.ts";
-import type { ServerLock } from "./lockfile.ts";
-import { assessChange, assessNew, assessRemoved, highest, type Reason, type Risk } from "./risk.ts";
+import type { LockedInstructions, ServerLock } from "./lockfile.ts";
+import {
+  assessChange,
+  assessInstructionsChange,
+  assessInstructionsNew,
+  assessInstructionsRemoved,
+  assessNew,
+  assessRemoved,
+  highest,
+  type Reason,
+  type Risk,
+} from "./risk.ts";
 
 export type Status = "unchanged" | "cosmetic-only" | "changed" | "new" | "removed";
 
@@ -132,4 +142,29 @@ export async function checkServer(lock: ServerLock, current: ToolDefinition[]): 
     if (!currentNames.has(name)) results.push(result(name, "removed", assessRemoved(name)));
   }
   return results.sort((p, q) => (p.name < q.name ? -1 : p.name > q.name ? 1 : 0));
+}
+
+/** The server's initialize instructions against the pinned ones. `diff` is set when changed. */
+export type InstructionsResult = {
+  status: Exclude<Status, "cosmetic-only">;
+  risk: Risk;
+  reasons: Reason[];
+  diff?: WordOp[];
+};
+
+/** Undefined when neither the lock nor the server has instructions: nothing to report. */
+export async function checkInstructions(
+  locked: LockedInstructions | undefined,
+  current: string | undefined,
+): Promise<InstructionsResult | undefined> {
+  const make = (status: InstructionsResult["status"], reasons: Reason[], diff?: WordOp[]): InstructionsResult => {
+    const r: InstructionsResult = { status, risk: highest(reasons.map((x) => x.level)), reasons };
+    if (diff) r.diff = diff;
+    return r;
+  };
+  if (locked === undefined) return current === undefined ? undefined : make("new", assessInstructionsNew());
+  if (current === undefined) return make("removed", assessInstructionsRemoved());
+  if ((await hashDefinition(current)) === locked.hash) return make("unchanged", []);
+  const diff = wordDiff(locked.text, current);
+  return make("changed", assessInstructionsChange(diff), diff);
 }

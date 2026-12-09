@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Standing orders for the agent that works this repo, usually the MCP-Frisk Weekly Roadmap
-routine (Monday, Wednesday and Friday).
+Standing orders for the agent that works this repo, usually the MCP-Frisk roadmap
+routine.
 
 ## What mcp-frisk is
 
@@ -12,8 +12,9 @@ Code, Claude Desktop, Cursor and VS Code), parses every server entry, and flags
 keys in `env` or `args`, servers a repo's own config defines, and a repo
 `.claude/settings.json` that starts those servers without asking (Slice 1b, the
 [threat model](docs/threat-model.md)'s answer to TrustFall). It
-prints findings as text, or as JSON in the Agent Security Suite's agent inventory format, and
-exits non-zero above `--fail-on`. A static browser demo on GitHub Pages runs the same rule code
+prints findings as text, as JSON in the Agent Security Suite's agent inventory format, or as
+SARIF for GitHub code scanning, and exits non-zero above `--fail-on`. A composite Action
+(`action.yml`) runs it in CI and uploads the SARIF. A static browser demo on GitHub Pages runs the same rule code
 on a pasted config.
 
 The wedge against the existing scanners: it never starts a server, never needs an account,
@@ -96,11 +97,38 @@ Carried from the spec. If a roadmap item seems to need one of these, stop and fl
 - Commit messages: plain imperative sentences ("Add the secret detector"), no Conventional
   Commit prefixes.
 
+## Docs site
+
+mcp-frisk's user docs are its sidebar group on the suite's docs site,
+<https://mcp-toolkit.ai-automation-tools.dev/docs/>, in the `mcp-toolkit-site` repo's `docs/`
+(cloned beside this one as `mcp-toolkit-site`). This repo keeps setup (the README's Quick start
+and Cronsole section) and project docs (`docs/`); never put a user guide back in the repo.
+
+**A change needs a docs update** when it adds or changes behaviour a user sees; fixes a bug the
+pages describe, work around or list as a limit; adds, renames or removes a flag, rule, exit
+code, discovered config location, report field or Action input; or changes the security model.
+Refactors, tests and changes no user can notice need none.
+
+| Page | Covers |
+|:---|:---|
+| `docs/index.html` | The suite intro and its cards (a new page gets one) |
+| `docs/mcp-frisk-usage.html` | Discovered locations per OS, every flag (`--help` text), exit codes, worked examples, `--repo`, the browser demo |
+| `docs/mcp-frisk-rules.html` | The checks, every rule id with severity and trigger, key redaction. `src/sarif.ts` links its `#rule-reference` as each rule's `helpUri` |
+| `docs/mcp-frisk-reports.html` | `--json` (agent inventory fields, settings identities, `x`) and `--sarif` (levels, `security-severity`, paths) |
+| `docs/mcp-frisk-action.html` | `action.yml`: what it runs, the workflow snippet, every input |
+
+**How:** edit the HTML by hand in a worktree of the site repo, on a branch named exactly like
+this PR's branch (the org PR sweep pairs them by name and merges the site PR first), and link the
+two PRs both ways. A new `h2`/`h3` needs an `id`, `tabindex="-1"` and an outline entry; a new page
+goes in the sidebar of every `docs/*.html`. Every PR body has a `Docs site:` line: the site PR's
+link, or `no change` and why.
+
 ## What "done" means for a roadmap item
 
 1. The item's own text is true of the code, checked by running it.
 2. `npm run lint`, `npm test` and `npm run build` pass, and new behaviour has a test.
-3. Anything the change made untrue is fixed: `README.md`, `docs/`, this file.
+3. Anything the change made untrue is fixed: `README.md`, `docs/`, this file, and the docs
+   site pages (*Docs site* above).
 4. `docs/CHANGELOG.md` has a line for it, tagged with the roadmap phase in italics, in the
    same commit that flips the box to `- [x]` with a dated note.
 5. It's on a `roadmap/auto-<date>` branch with a PR into `main`. Never push to `main`.

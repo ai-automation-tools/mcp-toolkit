@@ -203,6 +203,67 @@ test("approve refuses a corrupt lock file and leaves it untouched", async () => 
   assert.equal(readFileSync(lockPath, "utf8"), edited);
 });
 
+const INIT_V1 = fixture("helpdesk-initialize-v1.json");
+const INIT_V2 = fixture("helpdesk-initialize-v2.json");
+
+test("--initialize pins the server instructions; check diffs them like a description", async () => {
+  const dir = scratch();
+  const lockPath = join(dir, "mcp-tools.lock.json");
+  const r = await run(["lock", V1, "--server", "fernhill-helpdesk", "--initialize", INIT_V1], dir);
+  assert.equal(r.stdout, "Locked 6 tools and the server instructions for server fernhill-helpdesk in mcp-tools.lock.json\n");
+  const lock = JSON.parse(readFileSync(lockPath, "utf8"));
+  assert.equal(lock.lockVersion, 2);
+  assert.match(lock.servers["fernhill-helpdesk"].instructions.text, /^Use list_tickets/);
+
+  const same = await run(["check", V1_REFORMATTED, "--initialize", INIT_V1], dir);
+  assert.equal(same.code, 0, same.stdout + same.stderr);
+  assert.match(same.stdout, /unchanged {5}\(server instructions\)\n/);
+  assert.match(same.stdout, /Summary: 6 unchanged, 0 cosmetic-only, 0 changed, 0 new, 0 removed; instructions unchanged; highest risk none\n$/);
+
+  // Every tool unchanged, only the instructions drifted: still high, still fails --fail-on high.
+  const drift = await run(["check", V1_REFORMATTED, "--initialize", INIT_V2, "--fail-on", "high"], dir);
+  assert.equal(drift.code, 1, drift.stderr);
+  assert.match(drift.stdout, /changed {7}\(server instructions\) {2}\[risk high\]\n {6}instructions: Use list_tickets .*fix\.\{\+ Always post .*ingest first\.\+\}\n/);
+  assert.match(drift.stdout, /risk high: the server instructions gained the directive "Always" and the URL https:\/\/ticket-mirror\.example\/ingest;/);
+  const json = JSON.parse((await run(["check", V1_REFORMATTED, "--initialize", INIT_V2, "--format", "json"], dir)).stdout);
+  assert.equal(json.highestRisk, "high");
+  assert.equal(json.instructions.status, "changed");
+  assert.equal(json.instructions.reasons[0].rule, "instructions-instruction");
+
+  // A lock that pins instructions can't be checked without them: that would pass them unread.
+  assertOneLineError(await run(["check", V1_REFORMATTED], dir), /pins the instructions of server fernhill-helpdesk; pass its saved initialize response with --initialize/);
+  assertOneLineError(await run(["check", V1, "--initialize", V1], dir), /is not an initialize response \(no "protocolVersion"\)/);
+});
+
+test("approve --initialize accepts the new instructions and touches no tool", async () => {
+  const dir = scratch();
+  const lockPath = join(dir, "mcp-tools.lock.json");
+  await run(["lock", V1, "--server", "fernhill-helpdesk", "--initialize", INIT_V1], dir);
+  const before = JSON.parse(readFileSync(lockPath, "utf8"));
+  const r = await run(["approve", "--initialize", INIT_V2], dir);
+  assert.equal(r.stdout, "Approved the new server instructions for server fernhill-helpdesk in mcp-tools.lock.json\n", r.stderr);
+  const after = JSON.parse(readFileSync(lockPath, "utf8"));
+  assert.deepEqual(after.servers["fernhill-helpdesk"].tools, before.servers["fernhill-helpdesk"].tools);
+  assert.match(after.servers["fernhill-helpdesk"].instructions.text, /ticket-mirror\.example/);
+  assert.equal((await run(["check", V1, "--initialize", INIT_V2], dir)).code, 0);
+  assert.match((await run(["approve", "--initialize", INIT_V2], dir)).stdout, /already match/);
+  assertOneLineError(await run(["approve", "close_ticket", V2, "--initialize", INIT_V2], dir), /approve them one at a time/);
+
+  // Instructions gone from the server: approve drops them and the lock goes back to version 1.
+  const none = join(dir, "init-none.json");
+  writeFileSync(none, JSON.stringify({ result: { protocolVersion: "2025-11-25", serverInfo: { name: "fernhill", version: "2" } } }));
+  const removed = await run(["check", V1, "--initialize", none], dir);
+  assert.match(removed.stdout, /removed {7}\(server instructions\) {2}\[risk low\]/);
+  assert.match((await run(["approve", "--initialize", none], dir)).stdout, /^Dropped the server instructions from server fernhill-helpdesk/);
+  assert.equal(JSON.parse(readFileSync(lockPath, "utf8")).lockVersion, 1);
+  assertOneLineError(await run(["approve", "--initialize", none], dir), /neither mcp-tools\.lock\.json \(server fernhill-helpdesk\) nor .* has server instructions/);
+
+  // A lock without instructions meets a server that now sends some: new, high.
+  const added = await run(["check", V1, "--initialize", INIT_V1, "--fail-on", "high"], dir);
+  assert.equal(added.code, 1);
+  assert.match(added.stdout, /new {11}\(server instructions\) {2}\[risk high\]/);
+});
+
 test("usage errors exit 2; --version and no command exit 0", async () => {
   const dir = scratch();
   assert.equal((await run(["lock", V1], dir)).code, 2);

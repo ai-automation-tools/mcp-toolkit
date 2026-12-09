@@ -12,6 +12,9 @@ inputs:
   lock:
     description: Path to the committed lock file.
     default: mcp-tools.lock.json
+  initialize:
+    description: Path to the saved initialize response, when the lock pins the server's instructions.
+    default: ""
   server:
     description: Server id in the lock. Needed only when the lock holds more than one server.
     default: ""
@@ -45,10 +48,12 @@ runs:
         TOOLS_LIST: ${{ inputs.tools-list }}
         LOCK: ${{ inputs.lock }}
         SERVER: ${{ inputs.server }}
+        INITIALIZE: ${{ inputs.initialize }}
         SARIF: ${{ inputs.sarif-file }}
       run: |
         args=(check "$TOOLS_LIST" --lock "$LOCK")
         if [ -n "$SERVER" ]; then args+=(--server "$SERVER"); fi
+        if [ -n "$INITIALIZE" ]; then args+=(--initialize "$INITIALIZE"); fi
         code=0
         node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}" --format sarif > "$SARIF" || code=$?
         # 1 means drift, which the next step reports and fails on; 2 is bad input.
@@ -61,8 +66,10 @@ runs:
         TOOLS_LIST: ${{ inputs.tools-list }}
         LOCK: ${{ inputs.lock }}
         SERVER: ${{ inputs.server }}
+        INITIALIZE: ${{ inputs.initialize }}
         FAIL_ON: ${{ inputs.fail-on }}
       run: |
         args=(check "$TOOLS_LIST" --lock "$LOCK" --fail-on "$FAIL_ON")
         if [ -n "$SERVER" ]; then args+=(--server "$SERVER"); fi
+        if [ -n "$INITIALIZE" ]; then args+=(--initialize "$INITIALIZE"); fi
         node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}"

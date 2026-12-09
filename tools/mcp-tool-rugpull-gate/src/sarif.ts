@@ -4,11 +4,13 @@
 // lock). A title-only change is risk none and is left out, as it never trips --fail-on.
 // Pure: no Node built-ins (ADR-001).
 
-import type { ToolResult } from "./diff.ts";
+import type { InstructionsResult, ToolResult } from "./diff.ts";
 import { RULES, type Risk, type RuleId } from "./risk.ts";
 
 export const SARIF_SCHEMA = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json";
 const REPO = "https://github.com/ai-automation-tools/mcp-toolkit";
+// Each rule's help link: the rule reference on the suite's docs site.
+const RULES_DOC = "https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-tool-rugpull-gate-risk.html#rule-reference";
 
 const LEVEL: Record<Risk, "error" | "warning" | "note" | "none"> = { high: "error", medium: "warning", low: "note", none: "none" };
 // GitHub bands security-severity: 7.0 and up is high, 4.0 to 6.9 medium, below 4.0 low.
@@ -20,6 +22,8 @@ export type SarifOptions = {
   /** The tools/list file and the lock as the user named them, with their text for line numbers. */
   input: { path: string; text: string };
   lock: { path: string; text: string };
+  /** The server instructions result and the initialize file it came from, when checked. */
+  instructions?: { result: InstructionsResult; initialize: { path: string; text: string } };
 };
 
 /** A path as a SARIF URI: relative stays relative (GitHub resolves it from the repo root). */
@@ -41,6 +45,30 @@ export function lineOf(text: string, name: string): number {
 export function buildSarif(results: ToolResult[], o: SarifOptions) {
   const rules = new Map<RuleId, Risk>();
   const sarifResults = [];
+  if (o.instructions) {
+    const { result: i, initialize } = o.instructions;
+    const file = i.status === "removed" ? o.lock : initialize;
+    for (const [n, x] of i.reasons.entries()) {
+      rules.set(x.rule, x.level);
+      sarifResults.push({
+        ruleId: `rugpull-gate/${x.rule}`,
+        level: LEVEL[x.level],
+        message: {
+          text: `server instructions (${i.status}, server ${o.server}): ${x.reason}. If the change is expected, run rugpull-gate approve --initialize ${initialize.path} --server ${o.server}`,
+        },
+        locations: [
+          {
+            physicalLocation: {
+              artifactLocation: { uri: toUri(file.path) },
+              region: { startLine: lineOf(file.text, "instructions") },
+            },
+          },
+        ],
+        partialFingerprints: { "rugpullGate/v1": `${o.server}/initialize.instructions/${x.rule}/${n + 1}` },
+        properties: { server: o.server, field: "instructions", status: i.status, risk: x.level },
+      });
+    }
+  }
   for (const r of results) {
     const file = r.status === "removed" ? o.lock : o.input;
     const seen = new Map<RuleId, number>();
@@ -82,7 +110,7 @@ export function buildSarif(results: ToolResult[], o: SarifOptions) {
               id: `rugpull-gate/${id}`,
               name: id,
               shortDescription: { text: RULES[id] },
-              helpUri: `${REPO}#readme`,
+              helpUri: RULES_DOC,
               defaultConfiguration: { level: LEVEL[level] },
               properties: { tags: ["security", "mcp"], "security-severity": SECURITY_SEVERITY[level] },
             })),

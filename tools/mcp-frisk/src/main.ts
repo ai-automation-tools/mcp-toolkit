@@ -1,12 +1,14 @@
 // The CLI's logic, with every input passed in so tests run it on fixture folders.
 
 import { isAbsolute, relative, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { candidatePaths } from "./discover.ts";
 import type { Candidate, Platform } from "./discover.ts";
 import { formatText } from "./format.ts";
 import { buildInventory } from "./inventory.ts";
 import { SEVERITIES } from "./rules.ts";
+import { buildSarif } from "./sarif.ts";
 import type { Severity } from "./rules.ts";
 import { nodeFs, scanFiles } from "./scan.ts";
 import type { FileSystem } from "./scan.ts";
@@ -45,6 +47,7 @@ Options:
   --repo <dir>          read the repo's configs from this folder, not the current one
   --home <dir>          read per-user configs from this home folder instead of yours
   --json                print an agent inventory document (schema v0.1), not text
+  --sarif               print a SARIF 2.1.0 log for GitHub code scanning, not text
   --fail-on <severity>  exit 1 if a finding is this severe or worse:
                         critical, high, medium, low or info
   -h, --help            show this help
@@ -52,7 +55,7 @@ Options:
 `;
 
 export function run(ctx: RunContext): RunResult {
-  let values: { repo?: string; home?: string; json?: boolean; "fail-on"?: string; help?: boolean; version?: boolean };
+  let values: { repo?: string; home?: string; json?: boolean; sarif?: boolean; "fail-on"?: string; help?: boolean; version?: boolean };
   let positionals: string[];
   try {
     ({ values, positionals } = parseArgs({
@@ -62,6 +65,7 @@ export function run(ctx: RunContext): RunResult {
         repo: { type: "string" },
         home: { type: "string" },
         json: { type: "boolean" },
+        sarif: { type: "boolean" },
         "fail-on": { type: "string" },
         help: { type: "boolean", short: "h" },
         version: { type: "boolean", short: "v" },
@@ -72,6 +76,9 @@ export function run(ctx: RunContext): RunResult {
   }
   if (values.help) return { code: 0, stdout: USAGE, stderr: "" };
   if (values.version) return { code: 0, stdout: `mcpfrisk ${VERSION}\n`, stderr: "" };
+  if (values.json && values.sarif) {
+    return { code: 2, stdout: "", stderr: `mcpfrisk: --json and --sarif can't be used together\n\n${USAGE}` };
+  }
   const failOn = values["fail-on"];
   if (failOn !== undefined && !isSeverity(failOn)) {
     return { code: 2, stdout: "", stderr: `mcpfrisk: --fail-on takes one of ${SEVERITIES.join(", ")}\n\n${USAGE}` };
@@ -97,6 +104,8 @@ export function run(ctx: RunContext): RunResult {
   const opts = { version: VERSION, checked: candidates.length, display: (p: string) => displayPath(p, repo, home) };
   const stdout = values.json
     ? JSON.stringify(buildInventory(reports, { ...opts, now: ctx.now ?? new Date() }), null, 2) + "\n"
+    : values.sarif
+    ? JSON.stringify(buildSarif(reports, { version: VERSION, uri: (p) => sarifUri(p, ctx.cwd) }), null, 2) + "\n"
     : formatText(reports, opts);
   const failed = failOn !== undefined &&
     reports.some((r) => r.findings.some((f) => SEVERITIES.indexOf(f.severity) <= SEVERITIES.indexOf(failOn)));
@@ -105,6 +114,13 @@ export function run(ctx: RunContext): RunResult {
 
 function isSeverity(s: string): s is Severity {
   return (SEVERITIES as readonly string[]).includes(s);
+}
+
+/** Relative to the working folder (code scanning resolves it from the checkout), else a file URI. */
+export function sarifUri(path: string, cwd: string): string {
+  const rel = relative(cwd, path);
+  if (rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)) return rel.split(sep).map(encodeURIComponent).join("/");
+  return pathToFileURL(path).href;
 }
 
 /** `.mcp.json` for files under the repo, `~/...` for files under home, else the full path. */

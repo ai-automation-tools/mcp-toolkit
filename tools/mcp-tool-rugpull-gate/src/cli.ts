@@ -4,10 +4,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { hashDefinition, InputError, parseToolsList } from "./canonical.ts";
-import { checkServer } from "./diff.ts";
+import { hashDefinition, InputError, parseInitialize, parseToolsList } from "./canonical.ts";
+import { checkInstructions, checkServer } from "./diff.ts";
 import { formatInventory } from "./inventory.ts";
-import { emptyLockfile, lockServer, parseLockfile, serialiseLockfile, type Lockfile } from "./lockfile.ts";
+import { emptyLockfile, lockInstructions, lockServer, parseLockfile, serialiseLockfile, type Lockfile } from "./lockfile.ts";
 import { formatJson, formatText, highestRisk } from "./report.ts";
 import { rank, type Risk } from "./risk.ts";
 import { formatSarif } from "./sarif.ts";
@@ -20,17 +20,21 @@ const FAIL_ON = ["low", "medium", "high"];
 const USAGE = `rugpull-gate ${VERSION}
 
 Usage:
-  rugpull-gate lock <tools-list.json> --server <id> [--lock <path>]
-  rugpull-gate check <tools-list.json> [--server <id>] [--lock <path>]
+  rugpull-gate lock <tools-list.json> --server <id> [--initialize <initialize.json>] [--lock <path>]
+  rugpull-gate check <tools-list.json> [--initialize <initialize.json>] [--server <id>] [--lock <path>]
                      [--fail-on low|medium|high] [--format text|json|inventory|sarif]
   rugpull-gate approve <tool> <tools-list.json> [--server <id>] [--lock <path>]
+  rugpull-gate approve --initialize <initialize.json> [--server <id>] [--lock <path>]
 
 lock     writes the hash and definition of every tool to the lock file (${DEFAULT_LOCK})
 check    reports each tool as unchanged, cosmetic-only, changed, new or removed, with a risk
          level and the reason for it; exits 1 when any tool's risk is at or above --fail-on
          (default low; a title-only change is risk none and never counts), 2 on bad input
 approve  accepts one tool's definition from <tools-list.json> into the lock, or drops it
-         from the lock if the tools/list no longer has it; every other entry is left as is`;
+         from the lock if the tools/list no longer has it; every other entry is left as is
+
+--initialize  a saved initialize response; its "instructions" string is pinned by lock,
+              diffed by check (required once the lock pins them) and accepted by approve`;
 
 export type RunResult = { code: number; stdout: string; stderr: string };
 
@@ -52,6 +56,10 @@ function readInput(path: string, cwd: string): string {
 
 function readToolsList(path: string, cwd: string) {
   return parseToolsList(readInput(path, cwd), path);
+}
+
+function readInitialize(path: string, cwd: string) {
+  return parseInitialize(readInput(path, cwd), path);
 }
 
 /** The server to check or approve: --server, or the lock's only one. */
@@ -78,6 +86,7 @@ export async function run(argv: string[], cwd = process.cwd(), now = new Date())
         allowPositionals: true,
         options: {
           server: { type: "string" },
+          initialize: { type: "string" },
           lock: { type: "string", default: DEFAULT_LOCK },
           format: { type: "string", default: "text" },
           "fail-on": { type: "string", default: "low" },
@@ -95,12 +104,18 @@ export async function run(argv: string[], cwd = process.cwd(), now = new Date())
     if (command !== "lock" && command !== "check" && command !== "approve") {
       throw new InputError(`unknown command "${command}"\n\n${USAGE}`);
     }
-    const wanted = command === "approve" ? 2 : 1;
+    const initialize = values.initialize;
+    // `approve --initialize <file>` with no tool approves the server instructions.
+    const approveInstructions = command === "approve" && initialize !== undefined && args.length === 0;
+    const wanted = command === "approve" ? (approveInstructions ? 0 : 2) : 1;
     if (args.length < wanted) {
       const what = command === "approve" ? "a tool name and a tools/list JSON file" : "a tools/list JSON file";
       throw new InputError(`${command} needs ${what}\n\n${USAGE}`);
     }
     if (args.length > wanted) throw new InputError(`unexpected argument "${args[wanted]}"`);
+    if (command === "approve" && initialize !== undefined && !approveInstructions) {
+      throw new InputError("approve takes a tool and its tools/list, or --initialize alone; approve them one at a time");
+    }
     if (!FORMATS.includes(values.format)) throw new InputError(`--format must be one of ${FORMATS.join(", ")}`);
     if (!FAIL_ON.includes(values["fail-on"])) throw new InputError(`--fail-on must be one of ${FAIL_ON.join(", ")}`);
 
@@ -118,11 +133,13 @@ export async function run(argv: string[], cwd = process.cwd(), now = new Date())
         throw new InputError(`${(e as Error).message}; refusing to overwrite it`);
       }
       const tools = readToolsList(args[0], cwd);
-      lock.servers[values.server] = await lockServer(tools);
+      const instructions = initialize === undefined ? undefined : readInitialize(initialize, cwd);
+      lock.servers[values.server] = await lockServer(tools, instructions);
       writeFileSync(lockPath, serialiseLockfile(lock));
+      const also = instructions === undefined ? "" : " and the server instructions";
       return {
         code: 0,
-        stdout: `Locked ${tools.length} tools for server ${values.server} in ${lockLabel}\n`,
+        stdout: `Locked ${tools.length} tools${also} for server ${values.server} in ${lockLabel}\n`,
         stderr: "",
       };
     }
@@ -138,6 +155,27 @@ export async function run(argv: string[], cwd = process.cwd(), now = new Date())
         throw new InputError(`${(e as Error).message}; refusing to overwrite it`);
       }
       const server = pickServer(lock, lockLabel, values.server);
+      if (approveInstructions) {
+        const entry = lock.servers[server];
+        const current = readInitialize(initialize, cwd);
+        const locked = entry.instructions;
+        let message;
+        if (current !== undefined) {
+          const pinned = await lockInstructions(current);
+          if (locked?.hash === pinned.hash) {
+            return { code: 0, stdout: `The server instructions already match ${lockLabel}; nothing to approve\n`, stderr: "" };
+          }
+          entry.instructions = pinned;
+          message = `Approved ${locked ? "the new" : "new"} server instructions for server ${server} in ${lockLabel}`;
+        } else if (locked) {
+          delete entry.instructions;
+          message = `Dropped the server instructions from server ${server} in ${lockLabel}; ${initialize} has none`;
+        } else {
+          throw new InputError(`neither ${lockLabel} (server ${server}) nor ${initialize} has server instructions`);
+        }
+        writeFileSync(lockPath, serialiseLockfile(lock));
+        return { code: 0, stdout: `${message}\n`, stderr: "" };
+      }
       const entries = lock.servers[server].tools;
       const def = readToolsList(input, cwd).find((t) => t.name === tool);
       const locked = Object.hasOwn(entries, tool) ? entries[tool] : undefined;
@@ -164,22 +202,41 @@ export async function run(argv: string[], cwd = process.cwd(), now = new Date())
     const input = args[0];
     const inputText = readInput(input, cwd);
     const results = await checkServer(lock.servers[server], parseToolsList(inputText, input));
+    const pinned = lock.servers[server].instructions;
+    let checked;
+    if (initialize !== undefined) {
+      const text = readInput(initialize, cwd);
+      const result = await checkInstructions(pinned, parseInitialize(text, initialize));
+      if (result) checked = { result, initialize: { path: initialize, text } };
+    } else if (pinned) {
+      // Skipping them would report a pinned string as fine without ever reading it.
+      throw new InputError(`${lockLabel} pins the instructions of server ${server}; pass its saved initialize response with --initialize <file>`);
+    }
+    const instructions = checked?.result;
     const failOn = values["fail-on"] as Risk;
     // A title-only change is risk none, so it never reaches any --fail-on level.
-    const fail = rank(highestRisk(results)) >= rank(failOn);
+    const fail = rank(highestRisk(results, instructions)) >= rank(failOn);
     const stdout =
       values.format === "json"
-        ? formatJson(server, lockLabel, results)
+        ? formatJson(server, lockLabel, results, instructions)
         : values.format === "inventory"
-          ? formatInventory(results, { server, lock: lockLabel, input, version: VERSION, now })
+          ? formatInventory(results, {
+              server,
+              lock: lockLabel,
+              input,
+              version: VERSION,
+              now,
+              instructions: checked && { result: checked.result, initialize: checked.initialize.path },
+            })
           : values.format === "sarif"
             ? formatSarif(results, {
                 server,
                 version: VERSION,
                 input: { path: input, text: inputText },
                 lock: { path: lockLabel, text: lockText },
+                instructions: checked,
               })
-            : formatText(server, lockLabel, results);
+            : formatText(server, lockLabel, results, instructions);
     return { code: fail ? 1 : 0, stdout, stderr: "" };
   } catch (e) {
     // Bad input gets one line (plus usage where it helps), never a stack trace.
