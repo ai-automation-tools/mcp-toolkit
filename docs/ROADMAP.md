@@ -61,6 +61,7 @@ suite roadmap routine and built as `tools/<name>/`: the build plan's first usabl
 `tools.json` entry and its docs-site pages. Picked before anything else.
 
 - [ ] **New tool: `mcp-tool-clash`**: reads the saved `tools/list` of every MCP server in one setup and flags duplicate tool names, look-alike names and descriptions that talk about another server's tools. Spec: [`docs/ideas/mcp-tool-clash.md`](ideas/mcp-tool-clash.md).
+- [ ] **New tool: `mcp-allow-audit`**: reads an agent's MCP permission rules (Claude Code `permissions.allow`/`deny` across user, project and local settings) and flags rules that do nothing, approvals for servers that aren't configured and whole-server grants that cover write tools. Spec: [`docs/ideas/mcp-allow-audit.md`](ideas/mcp-allow-audit.md).
 
 ### Growth
 
