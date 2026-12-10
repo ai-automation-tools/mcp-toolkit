@@ -19,7 +19,6 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/tools-2-2ea44f?style=for-the-badge" alt="Tools: 2">
   <a href="https://mcp-toolkit-demo.ai-automation-tools.dev/"><img src="https://img.shields.io/badge/demos-live-2ea44f?style=for-the-badge" alt="Live demos"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f?style=for-the-badge" alt="License: MIT"></a>
 </p>
@@ -70,6 +69,7 @@ Then run a tool from its folder, as its README shows: `cd tools/mcp-frisk` or
 | Path | What it is |
 |:---|:---|
 | [`tools/<tool>/`](tools/) | One folder per tool: its own `package.json`, source, tests, demo page, docs, agent skill and `SECURITY.md` (mcp-frisk adds its Cronsole catalog, rugpull-gate its `action.yml`) |
+| [`tools.json`](tools.json) | Every tool, one entry each: the demo deploy publishes it and the homepage draws its tool cards from it |
 | [`site/`](site/) | The demo index that links each tool's demo |
 | [`docs/`](docs/README.md) | The suite [roadmap](docs/ROADMAP.md) and [changelog](docs/CHANGELOG.md). Each tool keeps its own under `tools/<tool>/docs/` |
 | [`.github/workflows/`](.github/workflows/) | CI over every tool (Ubuntu and Windows, plus the Action run the way another repo runs it), the demo site, and the Cronsole catalog publish and drift checks |
@@ -79,8 +79,10 @@ Then run a tool from its folder, as its README shows: `cd tools/mcp-frisk` or
 A new MCP tool comes here as `tools/<name>/`, not as a new repo. It needs a `package.json` with
 `build`, `test` and `lint` scripts (the root runs them across every workspace), a demo built to
 `_site/` that uses relative paths only, a row in the table above, a link in
-[`site/index.html`](site/index.html), and its name in the copy loop in
-[`pages.yml`](.github/workflows/pages.yml).
+[`site/index.html`](site/index.html), and an entry in [`tools.json`](tools.json): the Pages workflow
+publishes every tool it lists, and the homepage draws its tool card from it. `npm test` fails until all
+three match `tools/`. Its user docs go in `mcp-toolkit-site`'s `docs/`, and its card icon in that repo's
+`icons/<name>.svg`.
 
 ## 📄 License
 

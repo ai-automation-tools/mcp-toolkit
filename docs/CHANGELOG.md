@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-10
+
+- `tools.json` at the root lists every tool. The Pages workflow publishes it at `/tools.json` and copies the demo of every tool it names, and the homepage draws its tool cards from it, so a new tool reaches the homepage with its PR. `tests/tools-manifest.test.mjs`, run by `npm test`, fails when a folder under `tools/`, its README row or its demo-index link is missing from it. The README's tool-count badge is gone.
+
 ## 2026-12-09
 
 - Roadmap: Phase 2 marked done (2026-12-06) and the badge moved to after public release. Removed the open "one suite homepage" item under Growth: it duplicated the Phase 2 item done on 2026-12-04 (mcp-toolkit-site #4).

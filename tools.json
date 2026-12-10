@@ -1,0 +1,29 @@
+{
+  "$comment": "Every tool in the toolkit, in the order the homepage shows them. The demo deploy publishes this file and the homepage draws its tool cards from it. docs is a page under the site's /docs/, demo a path on the demo host, source a path in this repo, icon a path on the site. tests/tools-manifest.test.mjs keeps it matched to tools/, the README and the demo index.",
+  "tools": [
+    {
+      "id": "mcp-frisk",
+      "name": "mcp-frisk",
+      "kind": "CLI",
+      "question": "Is any MCP config here shaped like shell injection, running inline code or holding a plaintext key?",
+      "summary": "Reads every config your coding agents load and flags shell-injection shapes, inline code, plaintext keys and settings that start servers unasked.",
+      "docs": "mcp-frisk-usage.html",
+      "demo": "mcp-frisk/",
+      "source": "tools/mcp-frisk/",
+      "icon": "icons/mcp-frisk.svg",
+      "color": "#cbd5e1"
+    },
+    {
+      "id": "mcp-tool-rugpull-gate",
+      "name": "mcp-tool-rugpull-gate",
+      "kind": "CLI and GitHub Action",
+      "question": "I approved this server's tools. What has it changed since, and how risky is the change?",
+      "summary": "Locks the tool definitions you approved and shows, in plain words, what changed and which changes look risky. Also a GitHub Action.",
+      "docs": "mcp-tool-rugpull-gate-usage.html",
+      "demo": "mcp-tool-rugpull-gate/",
+      "source": "tools/mcp-tool-rugpull-gate/",
+      "icon": "icons/mcp-tool-rugpull-gate.svg",
+      "color": "#3b82f6"
+    }
+  ]
+}

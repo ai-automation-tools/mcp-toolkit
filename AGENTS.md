@@ -29,4 +29,7 @@ It was `mcp-frisk` until 2026-12; mcp-tool-rugpull-gate was folded in with its h
   (`tools/mcp-tool-rugpull-gate/action.yml`); users call it as
   `ai-automation-tools/mcp-toolkit/tools/mcp-tool-rugpull-gate@<sha>`.
 - **A new tool is a folder here, not a new repo.** The root README's *Adding a tool* says what it needs.
+- **`tools.json` is the tool list.** The homepage's tool cards and the Pages workflow's copy loop both
+  come from it; `tests/tools-manifest.test.mjs` (run by `npm test`) fails when a folder under `tools/`,
+  its README row or its demo-index link is missing from it.
 - **Never push to `main`.** Branch, open a PR, let CI pass.
