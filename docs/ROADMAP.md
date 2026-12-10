@@ -60,6 +60,8 @@ One item per tool the org pipeline handed this suite (its ledger row says `hande
 suite roadmap routine and built as `tools/<name>/`: the build plan's first usable version, its demo, its
 `tools.json` entry and its docs-site pages. Picked before anything else.
 
+- [ ] **New tool: `mcp-tool-clash`**: reads the saved `tools/list` of every MCP server in one setup and flags duplicate tool names, look-alike names and descriptions that talk about another server's tools. Spec: [`docs/ideas/mcp-tool-clash.md`](ideas/mcp-tool-clash.md).
+
 ### Growth
 
 The suite's routines work each tool's own roadmap (`tools/<tool>/docs/ROADMAP.md`); the runway checks count those too.
