@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces",
-    "test": "npm test --workspaces",
+    "test": "node --test tests/tools-manifest.test.mjs && npm test --workspaces",
     "lint": "npm run lint --workspaces"
   },
   "overrides": {

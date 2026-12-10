@@ -1,7 +1,7 @@
 name: Pages
 
 # Publishes every tool's static demo on each push to main: tools/<tool>/_site/ is served at /<tool>/,
-# and site/index.html at / links to each one. Demo pages use relative paths only, so they work under a
+# site/index.html at / links to each one, and /tools.json is the list the homepage draws its tool cards from. Demo pages use relative paths only, so they work under a
 # sub-path. Each demo page gets the commit it was built from in <meta name="build">.
 on:
   push:
@@ -40,8 +40,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _pages
-          cp site/index.html site/favicon.svg _pages/
-          for tool in mcp-frisk mcp-tool-rugpull-gate; do
+          cp site/index.html site/favicon.svg tools.json _pages/
+          for tool in $(node -p "require('./tools.json').tools.map(t => t.id).join(' ')"); do
             cp -r "tools/$tool/_site" "_pages/$tool"
             sed -i "s/__BUILD_SHA__/${GITHUB_SHA}/" "_pages/$tool/index.html"
             grep -q "<meta name=\"build\" content=\"${GITHUB_SHA}\">" "_pages/$tool/index.html"
