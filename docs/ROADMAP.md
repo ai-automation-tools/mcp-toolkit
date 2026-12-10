@@ -12,8 +12,9 @@
 
 ---
 
-Worked by hand: suite-wide work only. Each tool's roadmap is `tools/<tool>/docs/ROADMAP.md`, worked by
-that tool's roadmap routine. **Every item above `## After public release` is a go-live gate** for the
+Worked by the suite roadmap routine (`mcp-toolkit-roadmap`, weekly), top to bottom, one item per run:
+suite-wide work, and a brand-new `tools/<name>/` for each *New tool* item. Each existing tool's roadmap is
+`tools/<tool>/docs/ROADMAP.md`, worked by that tool's roadmap routine. **Every item above `## After public release` is a go-live gate** for the
 suite. Ticking an item adds its line to the [changelog](CHANGELOG.md) and updates any doc it made
 stale, in the same commit.
 
@@ -53,8 +54,14 @@ Nothing below blocks go-live.
 - [ ] **Release workflow.** `.github/workflows/release.yml` runs on a `v*` tag: lint, test and build, then packs both workspaces (`npm pack -w tools/<name>`) and attaches both tarballs plus a `SHA256SUMS` file to a GitHub release. Only that job gets `permissions: contents: write`; nothing publishes to npm yet. Done when `actionlint` passes and a `workflow_dispatch` dry run (no release created) builds the assets and the checksum file. *(ECC baseline audit, 2026-12-09)*
 - [ ] **First release: `0.1.0` on npm.** Bump both packages from `0.0.0`, add an `NPM_TOKEN` secret, add `npm publish --provenance` to the release workflow and push the first `v0.1.0` tag, so the README's `npx mcpfrisk` runs. *(ECC baseline audit, 2026-12-09)* 🔒 Needs owner
 
+### 🧰 New tools
+
+One item per tool the org pipeline handed this suite (its ledger row says `handed-off`), queued by the
+suite roadmap routine and built as `tools/<name>/`: the build plan's first usable version, its demo, its
+`tools.json` entry and its docs-site pages. Picked before anything else.
+
 ### Growth
 
 The suite's routines work each tool's own roadmap (`tools/<tool>/docs/ROADMAP.md`); the runway checks count those too.
 
-- [ ] The next MCP tool lands as `tools/<name>/`, not a new repo
+- [x] The next MCP tool lands as `tools/<name>/`, not a new repo — done 2026-12-10: new tools arrive only through this roadmap. The org pipeline no longer folds repos into the suite; incubate hands a suite idea off and `mcp-toolkit-roadmap` queues it under *New tools*
