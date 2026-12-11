@@ -10,6 +10,7 @@
 
 - README: dropped the paragraph on merging a report into AI Security Command Center with `ascc inventory --import`. ASCC was archived 2026-12-10.
 - Roadmap: queued the idea `mcp-tool-clash` (cross-server tool name and shadowing check) under *New tools*, spec in `docs/ideas/mcp-tool-clash.md`.
+- Roadmap: queued the idea `mcp-allow-audit` (MCP permission-rule audit) under *New tools*, spec in `docs/ideas/mcp-allow-audit.md`.
 - Roadmap: new MCP tools now arrive only through this roadmap. The suite roadmap routine `mcp-toolkit-roadmap` works it weekly, queues ideas the org pipeline hands off under a new *New tools* section and builds each as `tools/<name>/`; the pipeline no longer folds repos into the suite.
 - `tools.json` at the root lists every tool. The Pages workflow publishes it at `/tools.json` and copies the demo of every tool it names, and the homepage draws its tool cards from it, so a new tool reaches the homepage with its PR. `tests/tools-manifest.test.mjs`, run by `npm test`, fails when a folder under `tools/`, its README row or its demo-index link is missing from it. The README's tool-count badge is gone.
 
