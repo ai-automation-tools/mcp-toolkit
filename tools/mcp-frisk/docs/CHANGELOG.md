@@ -47,6 +47,7 @@ Entries that close a roadmap item carry the roadmap phase in italics.
 - Gate check in `docs/reports/2026-gate-check.md`: eight existing MCP scanners compared. No maintained offline tool covers the three Musts, so the build continues. *Slice 0: Gate check*
 - Threat model in `docs/threat-model.md`: TrustFall, CVE-2026-47751, CVE-2026-57860 and the Miasma worm checked against primary sources, with the spec's mischaracterizations noted and a scope question opened in `docs/OPEN-QUESTIONS.md`. *Slice 0: Gate check*
 - ROADMAP: added an Amazon Q Developer discovery item to Next slices. CVE-2026-12957 showed Amazon Q running the servers in a cloned repo's `.amazonq/mcp.json` with no trust prompt, the exact repo-borne attack mcp-frisk exists for, and discovery doesn't read that file yet.
+- ROADMAP: added an OpenAI Codex discovery item to Next slices. Codex's docs (read 2026-12-11) say the Codex CLI, IDE extension and ChatGPT desktop app all take MCP servers from `~/.codex/config.toml` and a project's `.codex/config.toml`, the file CVE-2025-61260 abused to run a cloned repo's servers unprompted, and mcp-frisk reads no TOML config yet.
 
 ## 2026-11-05
 
