@@ -24,6 +24,18 @@
       "source": "tools/mcp-tool-rugpull-gate/",
       "icon": "icons/mcp-tool-rugpull-gate.svg",
       "color": "#3b82f6"
+    },
+    {
+      "id": "mcp-tool-clash",
+      "name": "mcp-tool-clash",
+      "kind": "CLI",
+      "question": "Do any of my MCP servers' tools fight each other: the same name, a look-alike name, or a description that talks about another server's tool?",
+      "summary": "Reads the saved tool list of every MCP server in one setup and flags duplicate tool names, look-alike names and descriptions that tell the model what to do with another server's tools.",
+      "docs": "mcp-tool-clash-usage.html",
+      "demo": "mcp-tool-clash/",
+      "source": "tools/mcp-tool-clash/",
+      "icon": "icons/mcp-tool-clash.svg",
+      "color": "#f59e0b"
     }
   ]
 }

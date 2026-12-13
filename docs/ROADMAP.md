@@ -60,7 +60,7 @@ One item per tool the org pipeline handed this suite (its ledger row says `hande
 suite roadmap routine and built as `tools/<name>/`: the build plan's first usable version, its demo, its
 `tools.json` entry and its docs-site pages. Picked before anything else.
 
-- [ ] **New tool: `mcp-tool-clash`**: reads the saved `tools/list` of every MCP server in one setup and flags duplicate tool names, look-alike names and descriptions that talk about another server's tools. Spec: [`docs/ideas/mcp-tool-clash.md`](ideas/mcp-tool-clash.md).
+- [x] **New tool: `mcp-tool-clash`**: reads the saved `tools/list` of every MCP server in one setup and flags duplicate tool names, look-alike names and descriptions that talk about another server's tools. Spec: [`docs/ideas/mcp-tool-clash.md`](ideas/mcp-tool-clash.md) — done 2026-12-12: `tools/mcp-tool-clash/` with the three rules, text and inventory output and a browser demo; wired into `tools.json`, the README and the demo index; user docs in `mcp-toolkit-site` (docs pages `mcp-tool-clash-usage.html` and `mcp-tool-clash-rules.html`)
 - [ ] **New tool: `mcp-allow-audit`**: reads an agent's MCP permission rules (Claude Code `permissions.allow`/`deny` across user, project and local settings) and flags rules that do nothing, approvals for servers that aren't configured and whole-server grants that cover write tools. Spec: [`docs/ideas/mcp-allow-audit.md`](ideas/mcp-allow-audit.md).
 
 ### Growth

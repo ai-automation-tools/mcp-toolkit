@@ -28,6 +28,7 @@ Each tool keeps its own roadmap, changelog, and upstream notes under `tools/<too
 |:---|:---|
 | [**mcp-frisk**](../tools/mcp-frisk/docs/README.md) | Roadmap, changelog, open questions, the product spec and build plan, the threat model and the gate check. |
 | [**mcp-tool-rugpull-gate**](../tools/mcp-tool-rugpull-gate/docs/README.md) | Roadmap, changelog, open questions, the product spec and build plan, and the gate check. |
+| [**mcp-tool-clash**](../tools/mcp-tool-clash/docs/README.md) | Roadmap and changelog. |
 
 <p align="right">(<a href="#docs-top">back to top</a>)</p>
 

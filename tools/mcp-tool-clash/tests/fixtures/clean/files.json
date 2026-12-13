@@ -1,0 +1,4 @@
+{ "result": { "tools": [
+  { "name": "find_files", "description": "Find files on disk by file name pattern." },
+  { "name": "read_file", "description": "Read a text file from the shared folder." }
+] } }

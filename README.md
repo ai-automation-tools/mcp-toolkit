@@ -31,15 +31,16 @@
 |:---|:---|:---|:---|
 | 🔍 [**mcp-frisk**](tools/mcp-frisk/) | Is any MCP config on this machine or in this repo shaped like shell injection, running inline code or holding a plaintext key? | `mcpfrisk` | [README](tools/mcp-frisk/README.md) · [demo](https://mcp-toolkit-demo.ai-automation-tools.dev/mcp-frisk/) |
 | 🔒 [**mcp-tool-rugpull-gate**](tools/mcp-tool-rugpull-gate/) | I approved this server's tools. What has it changed since, and how risky is the change? | `rugpull-gate check`, or the GitHub Action | [README](tools/mcp-tool-rugpull-gate/README.md) · [demo](https://mcp-toolkit-demo.ai-automation-tools.dev/mcp-tool-rugpull-gate/) |
+| ⚔️ [**mcp-tool-clash**](tools/mcp-tool-clash/) | Do any of my MCP servers' tools fight each other: the same name, a look-alike name, or a description that talks about another server's tool? | `mcp-tool-clash <folder>` | [README](tools/mcp-tool-clash/README.md) · [demo](https://mcp-toolkit-demo.ai-automation-tools.dev/mcp-tool-clash/) |
 
-They cover the two moments a server can hurt you: mcp-frisk before you first use it, rugpull-gate
-after you've approved it. Both write the Agent Security Suite's
+They cover the moments a server can hurt you: mcp-frisk before you first use it, rugpull-gate
+after you've approved it, and mcp-tool-clash when several servers share one agent. All write the Agent Security Suite's
 [inventory format](https://ai-automation-tools.dev/schemas/agent-inventory/v0.1.json), so their
 findings land in the same place as the org's other security tools.
 
 ## 🚀 Quick start
 
-Neither tool is on npm yet. Build both from a clone, with Node 22.18 or newer:
+No tool is on npm yet. Build them from a clone, with Node 22.18 or newer:
 
 ```bash
 git clone https://github.com/ai-automation-tools/mcp-toolkit.git
@@ -49,8 +50,8 @@ npm run build      # builds every tool
 npm test           # tests every tool
 ```
 
-Then run a tool from its folder, as its README shows: `cd tools/mcp-frisk` or
-`cd tools/mcp-tool-rugpull-gate`. In GitHub Actions, rugpull-gate runs without a clone:
+Then run a tool from its folder, as its README shows: `cd tools/mcp-frisk`,
+`cd tools/mcp-tool-rugpull-gate` or `cd tools/mcp-tool-clash`. In GitHub Actions, rugpull-gate runs without a clone:
 
 ```yaml
 - uses: ai-automation-tools/mcp-toolkit/tools/mcp-tool-rugpull-gate@main   # pin a commit SHA
