@@ -12,6 +12,7 @@ It was `mcp-frisk` until 2026-12; mcp-tool-rugpull-gate was folded in with its h
 |:---|:---|:---|
 | mcp-frisk | `tools/mcp-frisk/` | [`AGENTS.md`](tools/mcp-frisk/AGENTS.md) |
 | mcp-tool-rugpull-gate | `tools/mcp-tool-rugpull-gate/` | [`AGENTS.md`](tools/mcp-tool-rugpull-gate/AGENTS.md) |
+| mcp-tool-clash | `tools/mcp-tool-clash/` | [`AGENTS.md`](tools/mcp-tool-clash/AGENTS.md) |
 
 ## Rules
 

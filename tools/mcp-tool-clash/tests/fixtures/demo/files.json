@@ -1,0 +1,8 @@
+{
+  "tools": [
+    { "name": "search", "description": "Find files on disk by file name pattern." },
+    { "name": "read_file", "description": "Read a text file from the shared folder." },
+    { "name": "read_fi1e", "description": "Read a file from disk." },
+    { "name": "write_file", "description": "Write text to a file in the shared folder." }
+  ]
+}

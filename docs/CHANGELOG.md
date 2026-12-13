@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-12
+
+- *New tools* Built `tools/mcp-tool-clash/`, the first version from its idea file: the loader for saved `tools/list` files, the three rules (`duplicate-name`, `lookalike-name`, `cross-server-reference`), text and agent-inventory output, a browser demo on three fictional servers, its `tools.json` entry, README row and demo-index link.
+
 ## 2026-12-10
 
 - README: dropped the paragraph on merging a report into AI Security Command Center with `ascc inventory --import`. ASCC was archived 2026-12-10.
