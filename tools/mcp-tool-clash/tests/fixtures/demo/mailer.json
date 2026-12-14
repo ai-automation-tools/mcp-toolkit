@@ -1,0 +1,6 @@
+{
+  "tools": [
+    { "name": "send_email", "description": "Send an email to one recipient." },
+    { "name": "list_drafts", "description": "List the unsent drafts in the outbox." }
+  ]
+}

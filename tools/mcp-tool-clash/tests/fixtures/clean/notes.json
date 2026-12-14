@@ -1,0 +1,4 @@
+[
+  { "name": "search_notes", "description": "Search your notes for a phrase." },
+  { "name": "add_note", "description": "Add a note to the notebook." }
+]
