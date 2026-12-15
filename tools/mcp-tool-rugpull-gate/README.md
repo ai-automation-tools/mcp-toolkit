@@ -34,7 +34,7 @@
 ---
 
 > [!WARNING]
-> **Early.** The CLI works: `lock`, `check` with risk levels and `--fail-on`, `approve`, and
+> **Early.** The CLI works: `lock`, `check` with risk levels and `--fail-on`, `approve`, `import`, and
 > text, JSON, inventory and SARIF output, a GitHub Action, and the live browser demo. The
 > [roadmap](docs/ROADMAP.md) says what comes next.
 
@@ -53,6 +53,7 @@ mcp-tool-rugpull-gate is a lock file for those definitions:
 | **`lock`** | Reads a saved `tools/list` response and writes `mcp-tools.lock.json`: a hash and the full approved definition of every tool. Commit it next to your `.mcp.json`. |
 | **`check`** | Diffs a fresh `tools/list` against the lock. Each tool comes back unchanged, changed, cosmetic-only, new or removed, with a word-level description diff, schema properties added or removed, and annotation hints that flipped (`readOnlyHint` true to false, say). Every change gets a risk level and a plain-English reason. Exits 1 at or above `--fail-on`. |
 | **`approve`** | Accepts one tool's new definition from a `tools/list` into the lock once a human has read the diff, and touches no other entry. |
+| **`import`** | Starts the lock from a [leanproxy](https://github.com/mmornati/leanproxy-mcp) pin file (`pins.json`): every definition leanproxy approved, each checked against leanproxy's hash. Tools it never approved are left out, so `check` reports them as new. |
 
 Give any of the three a saved `initialize` response with `--initialize` and the server's
 `instructions` string, which the model reads as guidance for every tool, is pinned and diffed
@@ -69,7 +70,7 @@ before you click anything.
 
 | Page | What's on it |
 |:---|:---|
-| [Run rugpull-gate](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-tool-rugpull-gate-usage.html) | Every command and flag, exit codes, a worked lock and check on the planted drift, approving a change, what the hash covers, and pinning the server's instructions. |
+| [Run rugpull-gate](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-tool-rugpull-gate-usage.html) | Every command and flag, exit codes, a worked lock and check on the planted drift, approving a change, importing a leanproxy pin file, what the hash covers, and pinning the server's instructions. |
 | [Risk levels](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-tool-rugpull-gate-risk.html) | What earns each risk level, how `--fail-on` gates on it, and every `rugpull-gate/<rule>` id. |
 | [JSON, inventory and SARIF reports](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-tool-rugpull-gate-reports.html) | The data formats `check --format` writes, field by field. |
 | [GitHub Action](https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-tool-rugpull-gate-action.html) | Check a committed `tools/list` against your lock in CI and upload the drift to code scanning. |
@@ -131,7 +132,7 @@ review.
 | Folder | What's inside |
 |:---|:---|
 | [**📚 docs/**](docs/README.md) | The roadmap, the changelog, the spec and build plan, and ADR-001. |
-| [**🧩 src/**](src/) | `cli.ts` (file I/O and exit codes) around a pure core (`canonical.ts`, `lockfile.ts`, `diff.ts`, `risk.ts`, `report.ts`, `inventory.ts`, `sarif.ts`) that the browser demo imports too. |
+| [**🧩 src/**](src/) | `cli.ts` (file I/O and exit codes) around a pure core (`canonical.ts`, `lockfile.ts`, `diff.ts`, `risk.ts`, `report.ts`, `inventory.ts`, `sarif.ts`, `leanproxy.ts`) that the browser demo imports too. |
 | [**📐 schemas/**](schemas/) | The agent inventory schema v0.1, vendored from `ai-automation-tools.dev`, and the OASIS SARIF 2.1.0 schema. |
 | [**🧪 tests/**](tests/) | `node:test` suites, run with `npm test`. |
 | [**🤖 skills/**](skills/mcp-tool-rugpull-gate/SKILL.md) | An agent skill (Claude Code, Codex and others) that teaches an agent in any repo to install `rugpull-gate`, run `lock`, `check` and `approve`, and read the report. |

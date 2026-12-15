@@ -18,6 +18,10 @@ A lock file for MCP tool definitions, with a diff a tired reviewer can read. The
   plain-language reason. It exits non-zero at or above `--fail-on`.
 - `approve <tool> <tools-list.json>` rewrites that tool's entry in the lock from the given
   `tools/list` (or drops it if the list no longer has it).
+- `import <pins.json>` copies the definitions a leanproxy pin file (`pkg/toolpin/store.go`,
+  version 1) approved into the lock, each verified against leanproxy's hash; tools it never
+  approved are left out. Pipelock keeps its drift baseline in the proxy process, so it has no
+  pin file to import.
 - `--initialize <initialize.json>` on any of the three pins, diffs or approves the server's
   `initialize` `instructions` string, rated like a tool description. A lock that pins them is
   `lockVersion` 2; one that doesn't is still written as 1.

@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import { hashDefinition, InputError, parseInitialize, parseToolsList } from "./canonical.ts";
 import { checkInstructions, checkServer } from "./diff.ts";
 import { formatInventory } from "./inventory.ts";
+import { importLeanproxyPins } from "./leanproxy.ts";
 import { emptyLockfile, lockInstructions, lockServer, parseLockfile, serialiseLockfile, type Lockfile } from "./lockfile.ts";
 import { formatJson, formatText, highestRisk } from "./report.ts";
 import { rank, type Risk } from "./risk.ts";
@@ -25,6 +26,7 @@ Usage:
                      [--fail-on low|medium|high] [--format text|json|inventory|sarif]
   rugpull-gate approve <tool> <tools-list.json> [--server <id>] [--lock <path>]
   rugpull-gate approve --initialize <initialize.json> [--server <id>] [--lock <path>]
+  rugpull-gate import <pins.json> [--server <id>] [--lock <path>]
 
 lock     writes the hash and definition of every tool to the lock file (${DEFAULT_LOCK})
 check    reports each tool as unchanged, cosmetic-only, changed, new or removed, with a risk
@@ -32,6 +34,9 @@ check    reports each tool as unchanged, cosmetic-only, changed, new or removed,
          (default low; a title-only change is risk none and never counts), 2 on bad input
 approve  accepts one tool's definition from <tools-list.json> into the lock, or drops it
          from the lock if the tools/list no longer has it; every other entry is left as is
+import   copies the approved tool definitions from a leanproxy pin file (pins.json) into the
+         lock, replacing each imported server's tools; tools leanproxy never approved are
+         left out, and --server imports one server only
 
 --initialize  a saved initialize response; its "instructions" string is pinned by lock,
               diffed by check (required once the lock pins them) and accepted by approve`;
@@ -101,7 +106,7 @@ export async function run(argv: string[], cwd = process.cwd(), now = new Date())
     if (values.version) return { code: 0, stdout: `rugpull-gate ${VERSION}\n`, stderr: "" };
     const [command, ...args] = positionals;
     if (values.help || command === undefined) return { code: 0, stdout: `${USAGE}\n`, stderr: "" };
-    if (command !== "lock" && command !== "check" && command !== "approve") {
+    if (command !== "lock" && command !== "check" && command !== "approve" && command !== "import") {
       throw new InputError(`unknown command "${command}"\n\n${USAGE}`);
     }
     const initialize = values.initialize;
@@ -109,7 +114,12 @@ export async function run(argv: string[], cwd = process.cwd(), now = new Date())
     const approveInstructions = command === "approve" && initialize !== undefined && args.length === 0;
     const wanted = command === "approve" ? (approveInstructions ? 0 : 2) : 1;
     if (args.length < wanted) {
-      const what = command === "approve" ? "a tool name and a tools/list JSON file" : "a tools/list JSON file";
+      const what =
+        command === "approve"
+          ? "a tool name and a tools/list JSON file"
+          : command === "import"
+            ? "a leanproxy pin file (pins.json)"
+            : "a tools/list JSON file";
       throw new InputError(`${command} needs ${what}\n\n${USAGE}`);
     }
     if (args.length > wanted) throw new InputError(`unexpected argument "${args[wanted]}"`);
@@ -142,6 +152,30 @@ export async function run(argv: string[], cwd = process.cwd(), now = new Date())
         stdout: `Locked ${tools.length} tools${also} for server ${values.server} in ${lockLabel}\n`,
         stderr: "",
       };
+    }
+
+    if (command === "import") {
+      let lock;
+      try {
+        lock = lockText === undefined ? emptyLockfile() : await parseLockfile(lockText, lockLabel);
+      } catch (e) {
+        throw new InputError(`${(e as Error).message}; refusing to overwrite it`);
+      }
+      let imported = await importLeanproxyPins(readInput(args[0], cwd), args[0]);
+      if (values.server !== undefined) {
+        const ids = imported.map((s) => s.id);
+        imported = imported.filter((s) => s.id === values.server);
+        if (imported.length === 0) throw new InputError(`${args[0]} has no server "${values.server}" (it has: ${ids.join(", ")})`);
+      }
+      const lines = imported.map(({ id, lock: entry, unapproved }) => {
+        // leanproxy doesn't pin initialize instructions, so a pin this lock already has stays.
+        const pinned = Object.hasOwn(lock.servers, id) ? lock.servers[id].instructions : undefined;
+        lock.servers[id] = pinned ? { instructions: pinned, tools: entry.tools } : entry;
+        const left = unapproved.length ? `; left out ${unapproved.length} leanproxy never approved: ${unapproved.join(", ")}` : "";
+        return `Imported ${Object.keys(entry.tools).length} tools for server ${id} from ${args[0]} into ${lockLabel}${left}\n`;
+      });
+      writeFileSync(lockPath, serialiseLockfile(lock));
+      return { code: 0, stdout: lines.join(""), stderr: "" };
     }
 
     if (lockText === undefined) throw new InputError(`${lockLabel} not found; run "rugpull-gate lock" first`);
