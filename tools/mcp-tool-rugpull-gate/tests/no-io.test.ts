@@ -1,5 +1,5 @@
 // The CLI runs with every socket, DNS and process API trapped (tests/helpers/no-io.ts) and must
-// still lock, check in every format, and approve without tripping one. This test spawns `node`
+// still lock, check in every format, approve and import without tripping one. This test spawns `node`
 // itself to get a clean process; rugpull-gate's own code never does.
 
 import { test } from "node:test";
@@ -41,12 +41,13 @@ test("the CLI locks, checks and approves with sockets and processes blocked", ()
     node([cli, "lock", v1, "--server", "fernhill-helpdesk", "--initialize", fixture("helpdesk-initialize-v1.json")], dir),
     node([cli, "check", v1, "--initialize", fixture("helpdesk-initialize-v2.json")], dir),
     node([cli, "approve", "--initialize", fixture("helpdesk-initialize-v2.json")], dir),
+    node([cli, "import", fixture("leanproxy-pins.json"), "--lock", "imported.lock.json"], dir),
   ];
   for (const r of runs) {
     assert.doesNotMatch(r.stderr, /NO-IO VIOLATION/);
     assert.equal(r.error, undefined);
   }
-  assert.deepEqual(runs.map((r) => r.status), [0, 1, 1, 1, 1, 0, 2, 0, 1, 0]);
+  assert.deepEqual(runs.map((r) => r.status), [0, 1, 1, 1, 1, 0, 2, 0, 1, 0, 0]);
   assert.match(runs[1].stdout, /close_ticket {2}\[risk high\]/);
   assert.equal(JSON.parse(runs[3].stdout).schemaVersion, "0.1");
   assert.equal(JSON.parse(runs[4].stdout).version, "2.1.0");
