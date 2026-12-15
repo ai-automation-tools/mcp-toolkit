@@ -65,7 +65,7 @@ export const TEMPLATES: Template[] = [
     name: "mcp-frisk: Weekly Frisk of Your MCP Configs",
     description:
       "Runs `mcpfrisk` once a week over the MCP configs your own coding agents load (Claude Code's ~/.claude.json, "
-      + "Claude Desktop, Cursor and VS Code) and fails the run when a server is shaped like shell injection, runs inline "
+      + "Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, GitHub Copilot and Continue) and fails the run when a server is shaped like shell injection, runs inline "
       + "code or holds a plaintext API key at or above the chosen severity, so the failure alert is the prompt to look. "
       + "The log is the text report, one finding per line with file and line. Repo configs aren't read: --repo points at "
       + "the mcp-toolkit clone, which ships none. " + NEEDS,
@@ -80,7 +80,7 @@ export const TEMPLATES: Template[] = [
     compatibleTargets: ["windows", "cronsole-native", "linux", "macos"],
     execution: { timeoutSec: 60, retries: 0 },
     author: "ai-automation-tools",
-    version: "0.2.0",
+    version: "0.3.0",
   },
   {
     schemaVersion: "1.0",
@@ -88,7 +88,8 @@ export const TEMPLATES: Template[] = [
     name: "mcp-frisk: Weekly Frisk of a Repo's MCP Configs",
     description:
       "Runs `mcpfrisk` once a week over one repo's own MCP configs (.mcp.json, .claude/settings.json and "
-      + "settings.local.json, .vscode/mcp.json, .cursor/mcp.json) and nothing else: --home points at a folder that "
+      + "settings.local.json, .vscode/mcp.json, .cursor/mcp.json, .gemini/settings.json, .devin/mcp_config*.json and "
+      + ".continue/mcpServers/*.json) and nothing else: --home points at a folder that "
       + "doesn't exist, so your per-user configs stay out of it. Flags servers the repo ships, inline code such as "
       + "`node -e`, shell-injection shapes, plaintext keys and a settings file that starts the repo's servers without "
       + "asking, and fails the run at or above the chosen severity. A repo folder that isn't there fails the run too. "
@@ -112,7 +113,7 @@ export const TEMPLATES: Template[] = [
     compatibleTargets: ["windows", "cronsole-native", "linux", "macos"],
     execution: { timeoutSec: 60, retries: 0 },
     author: "ai-automation-tools",
-    version: "0.2.0",
+    version: "0.3.0",
   },
 ];
 

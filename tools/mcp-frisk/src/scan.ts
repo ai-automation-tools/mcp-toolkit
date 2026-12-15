@@ -1,6 +1,7 @@
 // Read config files and frisk them. Node-only: the file reading lives here, away from the rules.
 
-import { readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, join, relative } from "node:path";
 import type { Candidate } from "./discover.ts";
 import { friskText } from "./frisk.ts";
 import type { FriskResult } from "./frisk.ts";
@@ -14,6 +15,8 @@ export interface FileSystem {
   /** Size in bytes, or undefined when nothing is at the path. Throws on other errors. */
   size(path: string): number | undefined;
   read(path: string): string;
+  /** Every file under a folder, at any depth, as paths relative to it; undefined when nothing is there. */
+  list(dir: string): string[] | undefined;
 }
 
 export const nodeFs: FileSystem = {
@@ -28,36 +31,63 @@ export const nodeFs: FileSystem = {
   read(path) {
     return readFileSync(path, "utf8");
   },
+  list(dir) {
+    try {
+      // Symbolic links are not followed: a linked folder is neither a file nor walked into.
+      return readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((e) => e.isFile())
+        .map((e) => relative(dir, join(e.parentPath, e.name)));
+    } catch (err) {
+      if (isMissing(err)) return undefined;
+      throw err;
+    }
+  },
 };
 
 /**
  * Frisk each candidate that exists. Missing files are left out, unless the user named them;
  * files that exist but can't be read are reported as unreadable with a reason, and files that
- * don't parse as unparseable.
+ * don't parse as unparseable. A folder candidate stands for every `.json` file under it.
  */
 export function scanFiles(candidates: Candidate[], fs: FileSystem = nodeFs): FileReport[] {
   const reports: FileReport[] = [];
   const unreadable = (c: Candidate, reason: string) =>
     reports.push({ ...c, status: "unreadable", reason, servers: [], problems: [], findings: [], settings: [] });
-  for (const c of candidates) {
+  const scanOne = (c: Candidate, single?: string): void => {
     let text: string;
     try {
       const size = fs.size(c.path);
       if (size === undefined) {
         if (c.scope === "given") unreadable(c, "no such file");
-        continue;
+        return;
       }
       if (size > MAX_CONFIG_BYTES) {
         unreadable(c, `larger than ${MAX_CONFIG_BYTES / 1024 / 1024} MB`);
-        continue;
+        return;
       }
       text = fs.read(c.path);
     } catch (err) {
-      if (isMissing(err) && c.scope !== "given") continue;
+      if (isMissing(err) && c.scope !== "given") return;
       unreadable(c, isMissing(err) ? "no such file" : describeError(err));
+      return;
+    }
+    reports.push({ ...c, ...friskText(text, { project: c.scope === "repo", single }) });
+  };
+  for (const c of candidates) {
+    if (!c.folder) {
+      scanOne(c);
       continue;
     }
-    reports.push({ ...c, ...friskText(text, { project: c.scope === "repo" }) });
+    let files: string[] | undefined;
+    try {
+      files = fs.list(c.path);
+    } catch (err) {
+      unreadable(c, describeError(err));
+      continue;
+    }
+    for (const file of (files ?? []).filter((f) => f.endsWith(".json")).sort()) {
+      scanOne({ path: join(c.path, file), client: c.client, scope: c.scope }, basename(file, ".json"));
+    }
   }
   return reports;
 }

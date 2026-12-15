@@ -6,8 +6,10 @@ routine.
 ## What mcp-frisk is
 
 An offline linter for MCP config files. `mcpfrisk` finds the configs coding agents load (a
-repo's `.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, and the per-user files for Claude
-Code, Claude Desktop, Cursor and VS Code), parses every server entry, and flags
+repo's `.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`,
+`.devin/mcp_config*.json` and `.continue/mcpServers/*.json`, and the per-user files for Claude
+Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, GitHub Copilot and Continue),
+parses every server entry, and flags
 `command`/`args` shaped like shell injection or carrying inline code (`node -e`), plaintext API
 keys in `env` or `args`, servers a repo's own config defines, and a repo
 `.claude/settings.json` that starts those servers without asking (Slice 1b, the

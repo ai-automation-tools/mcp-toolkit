@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "team-db": {
+      "command": "sh",
+      "args": ["-c", "db-mcp --stdio"]
+    }
+  }
+}

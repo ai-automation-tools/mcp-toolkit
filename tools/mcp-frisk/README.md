@@ -42,7 +42,8 @@
 
 ## 🎯 What it's for
 
-An MCP config (`.mcp.json` and its siblings in Claude Code, Claude Desktop, Cursor and VS Code)
+An MCP config (`.mcp.json` and its siblings in Claude Code, Claude Desktop, Cursor, VS Code,
+Windsurf, Gemini CLI, GitHub Copilot and Continue)
 is two risky things in one file. Its `command` and `args` are code your agent runs, and its `env`
 block is where people paste API keys. A repo you clone can ship one, and some clients run it
 when you open the folder.

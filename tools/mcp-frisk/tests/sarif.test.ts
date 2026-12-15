@@ -56,7 +56,7 @@ test("sarif: a repo with no configs gives a valid log with no results", () => {
 });
 
 test("sarif: a hostile server name can't put control characters in a message", () => {
-  const fs = { size: () => 1, read: () => '{"mcpServers":{"x\\u001b[2Jy":{"command":"bash","args":["-c","id"]}}}' };
+  const fs = { size: () => 1, read: () => '{"mcpServers":{"x\\u001b[2Jy":{"command":"bash","args":["-c","id"]}}}', list: () => undefined };
   const r = run({ ...base, fs, argv: ["--sarif", "hostile.json"] });
   const text = JSON.parse(r.stdout).runs[0].results[0].message.text as string;
   assert.match(text, /^x\\u001b\[2Jy: "bash -c"/);

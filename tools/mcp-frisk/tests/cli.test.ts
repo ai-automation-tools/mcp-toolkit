@@ -17,7 +17,7 @@ test("a run over the fixture repo and home lists findings as file:line, severity
   const r = run({ ...base, argv: [] });
   assert.equal(r.code, 0);
   assert.equal(r.stderr, "");
-  assert.match(r.stdout, /^mcpfrisk \d+\.\d+\.\d+: checked 10 locations, found 7 configs with 10 servers\./);
+  assert.match(r.stdout, /^mcpfrisk \d+\.\d+\.\d+: checked 21 locations, found 7 configs with 10 servers\./);
   assert.match(r.stdout, /\.mcp\.json:9 +high +mcp-frisk\/shell-wrapper +build-helper +"bash -c"/);
   assert.match(r.stdout, /\.cursor\/mcp\.json:3 +medium +mcp-frisk\/shell-variable +notes +unquoted shell variable "\$HOME"/);
   assert.match(r.stdout, /~\/\.claude\.json:9 +high +mcp-frisk\/shell-wrapper +project-db \[project \/home\/fixture\/work\/app\]/);
@@ -72,7 +72,7 @@ test("hostile names can't send control characters to the terminal", () => {
       "\u0007bell": { command: "node", args: [5] },
     },
   });
-  const fs = { size: () => hostile.length, read: () => hostile };
+  const fs = { size: () => hostile.length, read: () => hostile, list: () => undefined };
   const r = run({ ...base, fs, argv: ["hostile.json"] });
   const raw = [...r.stdout].filter((ch) => {
     const c = ch.charCodeAt(0);

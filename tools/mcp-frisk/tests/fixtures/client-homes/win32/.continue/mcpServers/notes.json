@@ -1,0 +1,4 @@
+{
+  "command": "python",
+  "args": ["-c", "import notes_mcp"]
+}

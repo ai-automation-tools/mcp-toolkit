@@ -58,6 +58,7 @@ test("an unreadable file is reported with a reason, not thrown", () => {
     read: () => {
       throw Object.assign(new Error("EACCES: permission denied, open '/fixture/secret/path'"), { code: "EACCES" });
     },
+    list: () => undefined,
   };
   const [r] = scanFiles([at("whatever.json")], denied);
   assert.equal(r.status, "unreadable");
@@ -72,8 +73,24 @@ test("missing files are skipped during discovery but reported when named", () =>
 
 test("a file over the size cap is refused, not loaded", () => {
   let read = false;
-  const huge: FileSystem = { size: () => MAX_CONFIG_BYTES + 1, read: () => ((read = true), "{}") };
+  const huge: FileSystem = { size: () => MAX_CONFIG_BYTES + 1, read: () => ((read = true), "{}"), list: () => undefined };
   const [r] = scanFiles([at("huge.json")], huge);
   assert.equal(r.status, "unreadable");
   assert.equal(read, false);
+});
+
+test("a config folder that can't be listed is reported with a reason; a missing one is skipped", () => {
+  const folder = (path: string): Candidate => ({ path, client: "Continue", scope: "repo", folder: true });
+  const locked: FileSystem = {
+    size: () => undefined,
+    read: () => "",
+    list: () => {
+      throw Object.assign(new Error("EACCES: permission denied, scandir '/fixture/secret/path'"), { code: "EACCES" });
+    },
+  };
+  const [r] = scanFiles([folder(edge)], locked);
+  assert.ok(r.status === "unreadable" && r.reason === "permission denied");
+  assert.deepEqual(scanFiles([folder(join(edge, "no-such-folder"))]), []);
+  // A file where the folder should be is not a folder of configs.
+  assert.deepEqual(scanFiles([folder(join(edge, "empty.json"))]), []);
 });

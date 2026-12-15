@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "devin-helper": {
+      "command": "node",
+      "args": ["-e", "require('./tools/helper.js')"]
+    }
+  }
+}
