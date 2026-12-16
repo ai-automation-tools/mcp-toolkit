@@ -7,7 +7,7 @@ branding:
 
 inputs:
   path:
-    description: The folder whose .mcp.json, .claude/settings*.json, .vscode/mcp.json and .cursor/mcp.json are checked, relative to the workspace.
+    description: The folder whose repo MCP configs (.mcp.json, .claude/settings*.json, .vscode/mcp.json, .cursor/mcp.json, .gemini/settings.json, .devin/mcp_config*.json, .continue/mcpServers/*.json) are checked, relative to the workspace.
     default: .
   fail-on:
     description: Fail the step when a finding is this severe or worse (critical, high, medium, low or info). Empty never fails.

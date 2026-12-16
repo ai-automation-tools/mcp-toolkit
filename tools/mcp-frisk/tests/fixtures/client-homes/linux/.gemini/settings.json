@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "lin-gemini": { "command": "uvx", "args": ["mcp-server-git"] }
+  }
+}

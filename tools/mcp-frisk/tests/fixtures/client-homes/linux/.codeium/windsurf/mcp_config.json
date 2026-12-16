@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "lin-windsurf": { "serverUrl": "https://windsurf.example.test/mcp" },
+    "lin-windsurf-shell": { "command": "bash", "args": ["-c", "start-mcp"] }
+  }
+}

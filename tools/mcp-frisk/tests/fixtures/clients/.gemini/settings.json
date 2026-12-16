@@ -1,0 +1,15 @@
+{
+  // Gemini CLI project settings: MCP servers sit beside the CLI's other settings.
+  "theme": "Default",
+  "mcp": { "allowed": ["gemini-build", "gemini-docs"] },
+  "mcpServers": {
+    "gemini-build": {
+      "command": "bash",
+      "args": ["-c", "make mcp-server"],
+      "trust": false
+    },
+    "gemini-docs": {
+      "httpUrl": "https://docs.example.test/mcp"
+    }
+  }
+}

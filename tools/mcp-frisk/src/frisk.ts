@@ -32,6 +32,8 @@ export type FriskResult =
 export interface FriskOptions {
   /** The file is a repo's own config (`.mcp.json` and the like), shipped to whoever clones it. */
   project?: boolean;
+  /** A file with no server block is one server entry with this name (Continue's `mcpServers` folder). */
+  single?: string;
 }
 
 export function friskText(text: string, opts: FriskOptions = {}): FriskResult {
@@ -39,7 +41,7 @@ export function friskText(text: string, opts: FriskOptions = {}): FriskResult {
   if (!parsed.ok) {
     return { status: "unparseable", reason: parsed.reason, line: parsed.line, servers: [], problems: [], findings: [], settings: [] };
   }
-  const { servers, problems } = extractServers(parsed.root);
+  const { servers, problems } = extractServers(parsed.root, opts.single);
   const reports: ServerReport[] = [];
   const settings = autoEnableFindings(parsed.root);
   const findings: Finding[] = [...settings];

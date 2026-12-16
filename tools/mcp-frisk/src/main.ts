@@ -39,9 +39,12 @@ Reads files only: never starts a server, runs a command or touches the network.
 Keys are shown as prefix plus last four, never in full.
 
 With no files, checks the current folder's (or --repo's) .mcp.json,
-.claude/settings.json, .claude/settings.local.json, .vscode/mcp.json and
-.cursor/mcp.json, then the per-user configs for Claude Code, Claude Desktop,
-Cursor and VS Code. With files, checks just those.
+.claude/settings.json, .claude/settings.local.json, .vscode/mcp.json,
+.cursor/mcp.json, .gemini/settings.json, .devin/mcp_config.json,
+.devin/mcp_config.local.json, .devin/config.json and the JSON files under
+.continue/mcpServers/, then the per-user configs for Claude Code, Claude
+Desktop, Cursor, VS Code, Windsurf, Gemini CLI, GitHub Copilot and Continue.
+With files, checks just those.
 
 Options:
   --repo <dir>          read the repo's configs from this folder, not the current one

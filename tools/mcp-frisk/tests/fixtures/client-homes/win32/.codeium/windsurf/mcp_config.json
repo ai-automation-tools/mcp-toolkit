@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "win-windsurf": { "serverUrl": "https://windsurf.example.test/mcp" },
+    "win-windsurf-shell": { "command": "cmd", "args": ["/c", "start-mcp"] }
+  }
+}

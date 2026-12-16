@@ -15,7 +15,7 @@ function rel(base: string, path: string): string {
   return relative(base, path).split(sep).join("/");
 }
 
-test("repo configs: .mcp.json, .claude/settings*.json, .vscode/mcp.json and .cursor/mcp.json", () => {
+test("repo configs: Claude Code, VS Code, Cursor, Gemini CLI, Windsurf and Continue", () => {
   const list = candidatePaths({ cwd: repo, home: join(fixtures, "homes", "linux"), platform: "linux", env: {} });
   assert.deepEqual(
     list.filter((c) => c.scope === "repo").map((c) => [rel(repo, c.path), c.client]),
@@ -25,8 +25,14 @@ test("repo configs: .mcp.json, .claude/settings*.json, .vscode/mcp.json and .cur
       [".claude/settings.local.json", "Claude Code"],
       [".vscode/mcp.json", "VS Code"],
       [".cursor/mcp.json", "Cursor"],
+      [".gemini/settings.json", "Gemini CLI"],
+      [".devin/mcp_config.json", "Windsurf"],
+      [".devin/mcp_config.local.json", "Windsurf"],
+      [".devin/config.json", "Windsurf"],
+      [".continue/mcpServers", "Continue"],
     ],
   );
+  assert.deepEqual(list.filter((c) => c.folder).map((c) => rel(repo, c.path)), [".continue/mcpServers", "../homes/linux/.continue/mcpServers"]);
 });
 
 const USER_PATHS: Record<Platform, [string, string][]> = {
@@ -36,6 +42,12 @@ const USER_PATHS: Record<Platform, [string, string][]> = {
     [".cursor/mcp.json", "Cursor"],
     [".config/Code/User/mcp.json", "VS Code"],
     [".config/Code/User/settings.json", "VS Code"],
+    [".config/devin/mcp_config.json", "Windsurf"],
+    [".codeium/windsurf/mcp_config.json", "Windsurf"],
+    [".codeium/windsurf-next/mcp_config.json", "Windsurf"],
+    [".gemini/settings.json", "Gemini CLI"],
+    [".copilot/mcp-config.json", "GitHub Copilot"],
+    [".continue/mcpServers", "Continue"],
   ],
   darwin: [
     [".claude.json", "Claude Code"],
@@ -43,6 +55,12 @@ const USER_PATHS: Record<Platform, [string, string][]> = {
     [".cursor/mcp.json", "Cursor"],
     ["Library/Application Support/Code/User/mcp.json", "VS Code"],
     ["Library/Application Support/Code/User/settings.json", "VS Code"],
+    [".config/devin/mcp_config.json", "Windsurf"],
+    [".codeium/windsurf/mcp_config.json", "Windsurf"],
+    [".codeium/windsurf-next/mcp_config.json", "Windsurf"],
+    [".gemini/settings.json", "Gemini CLI"],
+    [".copilot/mcp-config.json", "GitHub Copilot"],
+    [".continue/mcpServers", "Continue"],
   ],
   win32: [
     [".claude.json", "Claude Code"],
@@ -50,13 +68,19 @@ const USER_PATHS: Record<Platform, [string, string][]> = {
     [".cursor/mcp.json", "Cursor"],
     ["AppData/Roaming/Code/User/mcp.json", "VS Code"],
     ["AppData/Roaming/Code/User/settings.json", "VS Code"],
+    ["AppData/Roaming/devin/mcp_config.json", "Windsurf"],
+    [".codeium/windsurf/mcp_config.json", "Windsurf"],
+    [".codeium/windsurf-next/mcp_config.json", "Windsurf"],
+    [".gemini/settings.json", "Gemini CLI"],
+    [".copilot/mcp-config.json", "GitHub Copilot"],
+    [".continue/mcpServers", "Continue"],
   ],
 };
 
 for (const platform of ["linux", "darwin", "win32"] as const) {
   const home = join(fixtures, "homes", platform);
 
-  test(`${platform}: per-user paths for Claude Code, Claude Desktop, Cursor and VS Code`, () => {
+  test(`${platform}: per-user paths for every client`, () => {
     const list = candidatePaths({ cwd: emptyRepo, home, platform, env: {} });
     assert.deepEqual(
       list.filter((c) => c.scope === "user").map((c) => [rel(home, c.path), c.client]),
@@ -83,6 +107,17 @@ test("APPDATA and XDG_CONFIG_HOME override the home-derived folders", () => {
   assert.equal(appDataDir({ home: "h", platform: "win32", env: { APPDATA: "roaming" } }), "roaming");
   assert.equal(appDataDir({ home: "h", platform: "linux", env: { XDG_CONFIG_HOME: "xdg" } }), "xdg");
   assert.equal(appDataDir({ home: "h", platform: "darwin", env: { APPDATA: "ignored" } }), join("h", "Library", "Application Support"));
+});
+
+test("COPILOT_HOME, GEMINI_CLI_HOME, CONTINUE_GLOBAL_DIR and XDG_CONFIG_HOME move the new clients' user files", () => {
+  const env = { COPILOT_HOME: "cp", GEMINI_CLI_HOME: "gm", CONTINUE_GLOBAL_DIR: "ct", XDG_CONFIG_HOME: "xdg" };
+  const user = (platform: Platform) =>
+    candidatePaths({ cwd: emptyRepo, home: "h", platform, env }).filter((c) => c.scope === "user").map((c) => c.path);
+  const mac = user("darwin");
+  for (const p of [join("cp", "mcp-config.json"), join("gm", ".gemini", "settings.json"), join("ct", "mcpServers"), join("xdg", "devin", "mcp_config.json")]) {
+    assert.ok(mac.includes(p), p);
+  }
+  assert.ok(user("win32").includes(join("h", "AppData", "Roaming", "devin", "mcp_config.json")));
 });
 
 test("a repo that is also the home folder is not checked twice", () => {
