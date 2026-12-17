@@ -4,7 +4,7 @@
     {
       "id": "mcp-frisk-repo-frisk",
       "name": "mcp-frisk: Weekly Frisk of a Repo's MCP Configs",
-      "description": "Runs `mcpfrisk` once a week over one repo's own MCP configs (.mcp.json, .claude/settings.json and settings.local.json, .vscode/mcp.json, .cursor/mcp.json) and nothing else: --home points at a folder that doesn't exist, so your per-user configs stay out of it. Flags servers the repo ships, inline code such as `node -e`, shell-injection shapes, plaintext keys and a settings file that starts the repo's servers without asking, and fails the run at or above the chosen severity. A repo folder that isn't there fails the run too. Reads files only: it never starts or connects to a server, runs a configured command or makes a network call, and prints keys as prefix plus last four. Needs Node 22.18 or newer and a clone of mcp-toolkit, which holds mcp-frisk, with `npm ci` and `npm run build` run at its root.",
+      "description": "Runs `mcpfrisk` once a week over one repo's own MCP configs (.mcp.json, .claude/settings.json and settings.local.json, .vscode/mcp.json, .cursor/mcp.json, .gemini/settings.json, .devin/mcp_config*.json and .continue/mcpServers/*.json) and nothing else: --home points at a folder that doesn't exist, so your per-user configs stay out of it. Flags servers the repo ships, inline code such as `node -e`, shell-injection shapes, plaintext keys and a settings file that starts the repo's servers without asking, and fails the run at or above the chosen severity. A repo folder that isn't there fails the run too. Reads files only: it never starts or connects to a server, runs a configured command or makes a network call, and prints keys as prefix plus last four. Needs Node 22.18 or newer and a clone of mcp-toolkit, which holds mcp-frisk, with `npm ci` and `npm run build` run at its root.",
       "category": "monitoring",
       "tags": [
         "mcp-frisk",
@@ -22,12 +22,12 @@
         "macos"
       ],
       "path": "templates/mcp-frisk-repo-frisk.json",
-      "sha256": "cfb05e8276daed276430fac6affc3afe2049ac6e6c246af6e388c4ad348c5e51"
+      "sha256": "a205ce0019da18b2aca302d00ad5f217aa6380459c5d070d3e271d29117c7b10"
     },
     {
       "id": "mcp-frisk-weekly-frisk",
       "name": "mcp-frisk: Weekly Frisk of Your MCP Configs",
-      "description": "Runs `mcpfrisk` once a week over the MCP configs your own coding agents load (Claude Code's ~/.claude.json, Claude Desktop, Cursor and VS Code) and fails the run when a server is shaped like shell injection, runs inline code or holds a plaintext API key at or above the chosen severity, so the failure alert is the prompt to look. The log is the text report, one finding per line with file and line. Repo configs aren't read: --repo points at the mcp-toolkit clone, which ships none. Reads files only: it never starts or connects to a server, runs a configured command or makes a network call, and prints keys as prefix plus last four. Needs Node 22.18 or newer and a clone of mcp-toolkit, which holds mcp-frisk, with `npm ci` and `npm run build` run at its root.",
+      "description": "Runs `mcpfrisk` once a week over the MCP configs your own coding agents load (Claude Code's ~/.claude.json, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, GitHub Copilot and Continue) and fails the run when a server is shaped like shell injection, runs inline code or holds a plaintext API key at or above the chosen severity, so the failure alert is the prompt to look. The log is the text report, one finding per line with file and line. Repo configs aren't read: --repo points at the mcp-toolkit clone, which ships none. Reads files only: it never starts or connects to a server, runs a configured command or makes a network call, and prints keys as prefix plus last four. Needs Node 22.18 or newer and a clone of mcp-toolkit, which holds mcp-frisk, with `npm ci` and `npm run build` run at its root.",
       "category": "monitoring",
       "tags": [
         "mcp-frisk",
@@ -45,7 +45,7 @@
         "macos"
       ],
       "path": "templates/mcp-frisk-weekly-frisk.json",
-      "sha256": "b87d622f7f27828625dbf3782e3b0fa39b6ebfdbc0511fdb6362252993816545"
+      "sha256": "4f7a8c1c893368af13b1e778df6d7c0441c52761d68a4aa75ebbc3c4ab4b42a3"
     }
   ],
   "packs": [
@@ -58,7 +58,7 @@
         "mcp-frisk-repo-frisk"
       ],
       "path": "packs/mcp-frisk.json",
-      "sha256": "7e998ce2bf7c4dfff95e4cba4c71ff8f50cf0cd59fc52da60b2ec0c7e129cd39"
+      "sha256": "df64ae224d8d9a9bc8393133458095347b7f10960a1b3d8cc52f27f8cacaf38c"
     }
   ]
 }

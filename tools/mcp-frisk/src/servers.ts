@@ -1,10 +1,12 @@
 // Pull MCP server entries out of a parsed config.
 //
 // Browser-safe: no Node imports (ADR-001). One extractor covers every client mcp-frisk reads:
-//   mcpServers                 .mcp.json, ~/.claude.json, Claude Desktop, Cursor
+//   mcpServers                 .mcp.json, ~/.claude.json, Claude Desktop, Cursor, Windsurf,
+//                              Gemini CLI, GitHub Copilot, Continue
 //   projects.<path>.mcpServers ~/.claude.json, servers added per project
 //   servers                    VS Code mcp.json (workspace and user)
 //   mcp.servers                VS Code user settings.json
+//   the top level itself       a Continue `.continue/mcpServers/<name>.json` holding one server
 
 import { getEntry } from "./jsonc.ts";
 import type { JsonNode } from "./jsonc.ts";
@@ -45,11 +47,23 @@ export interface Extracted {
   problems: EntryProblem[];
 }
 
-export function extractServers(root: JsonNode | undefined): Extracted {
+const BLOCKS = ["mcpServers", "servers", "mcp", "projects"];
+
+/**
+ * @param single When set, a file with none of the server blocks is read as one server entry with
+ *   this name, the way Continue reads a JSON file in its `mcpServers` folder.
+ */
+export function extractServers(root: JsonNode | undefined, single?: string): Extracted {
   const out: Extracted = { servers: [], problems: [] };
   if (root === undefined) return out;
   if (root.type !== "object") {
     out.problems.push({ name: "(top level)", line: root.line, reason: `the top level is ${article(root.type)}, not an object` });
+    return out;
+  }
+  if (single !== undefined && !BLOCKS.some((k) => getEntry(root, k))) {
+    const parsed = readServer(single, undefined, root.line, root);
+    if ("reason" in parsed) out.problems.push(parsed);
+    else out.servers.push(parsed);
     return out;
   }
 
@@ -86,7 +100,8 @@ function readServer(name: string, scope: string | undefined, line: number, node:
   if (node.type !== "object") return problem(`the entry is ${article(node.type)}, not an object`);
 
   const command = getEntry(node, "command");
-  const url = getEntry(node, "url") ?? getEntry(node, "serverUrl");
+  // `serverUrl` is Windsurf's spelling, `httpUrl` Gemini CLI's for streamable HTTP.
+  const url = getEntry(node, "url") ?? getEntry(node, "serverUrl") ?? getEntry(node, "httpUrl");
   const args = getEntry(node, "args");
   const env = getEntry(node, "env");
 

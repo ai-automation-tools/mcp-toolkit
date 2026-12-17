@@ -2,7 +2,7 @@
   "schemaVersion": "1.0",
   "id": "mcp-frisk-weekly-frisk",
   "name": "mcp-frisk: Weekly Frisk of Your MCP Configs",
-  "description": "Runs `mcpfrisk` once a week over the MCP configs your own coding agents load (Claude Code's ~/.claude.json, Claude Desktop, Cursor and VS Code) and fails the run when a server is shaped like shell injection, runs inline code or holds a plaintext API key at or above the chosen severity, so the failure alert is the prompt to look. The log is the text report, one finding per line with file and line. Repo configs aren't read: --repo points at the mcp-toolkit clone, which ships none. Reads files only: it never starts or connects to a server, runs a configured command or makes a network call, and prints keys as prefix plus last four. Needs Node 22.18 or newer and a clone of mcp-toolkit, which holds mcp-frisk, with `npm ci` and `npm run build` run at its root.",
+  "description": "Runs `mcpfrisk` once a week over the MCP configs your own coding agents load (Claude Code's ~/.claude.json, Claude Desktop, Cursor, VS Code, Windsurf, Gemini CLI, GitHub Copilot and Continue) and fails the run when a server is shaped like shell injection, runs inline code or holds a plaintext API key at or above the chosen severity, so the failure alert is the prompt to look. The log is the text report, one finding per line with file and line. Repo configs aren't read: --repo points at the mcp-toolkit clone, which ships none. Reads files only: it never starts or connects to a server, runs a configured command or makes a network call, and prints keys as prefix plus last four. Needs Node 22.18 or newer and a clone of mcp-toolkit, which holds mcp-frisk, with `npm ci` and `npm run build` run at its root.",
   "runtime": "node",
   "os": "cross-platform",
   "category": "monitoring",
@@ -53,5 +53,5 @@
     "retries": 0
   },
   "author": "ai-automation-tools",
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

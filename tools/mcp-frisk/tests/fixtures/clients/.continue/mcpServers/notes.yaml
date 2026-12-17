@@ -1,0 +1,9 @@
+name: Notes
+version: 0.0.1
+schema: v1
+mcpServers:
+  - name: notes
+    command: bash
+    args:
+      - -c
+      - notes-mcp

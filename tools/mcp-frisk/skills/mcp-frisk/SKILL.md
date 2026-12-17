@@ -3,7 +3,7 @@ name: mcp-frisk
 description: >-
   Install, run and read mcp-frisk (CLI `mcpfrisk`), an offline linter for MCP config
   files: it finds the `.mcp.json` and per-user configs that Claude Code, Claude Desktop,
-  Cursor and VS Code load and flags shell-injection shapes, inline code (`node -e`),
+  Cursor, VS Code, Windsurf, Gemini CLI, GitHub Copilot and Continue load and flags shell-injection shapes, inline code (`node -e`),
   plaintext API keys, repo-shipped servers and `.claude/settings.json` that auto-starts
   them, without starting a server or touching the network. Use when the user asks to
   "scan / audit / lint / frisk my MCP config", "check this repo's .mcp.json before I open
@@ -64,13 +64,21 @@ That is the whole surface: no subcommands, no config file, no settings of its ow
 ### What it reads
 
 - **No files given:** discovery. From the current folder: `.mcp.json`, `.claude/settings.json`,
-  `.claude/settings.local.json`, `.vscode/mcp.json`, `.cursor/mcp.json` (scope `repo`). Then the
-  per-user configs (scope `user`): Claude Code `~/.claude.json`; Claude Desktop
-  `claude_desktop_config.json` (`%APPDATA%\Claude\` on Windows, `~/Library/Application Support/Claude/`
-  on macOS, `~/.config/Claude/` on Linux); Cursor `~/.cursor/mcp.json`; VS Code `mcp.json` and
-  `settings.json` in the Code `User` folder. Missing files are skipped silently.
+  `.claude/settings.local.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`,
+  `.devin/mcp_config.json`, `.devin/mcp_config.local.json`, `.devin/config.json` and every `.json`
+  file under `.continue/mcpServers/` (scope `repo`). Then the per-user configs (scope `user`):
+  Claude Code `~/.claude.json`; Claude Desktop `claude_desktop_config.json` (`%APPDATA%\Claude\` on
+  Windows, `~/Library/Application Support/Claude/` on macOS, `~/.config/Claude/` on Linux); Cursor
+  `~/.cursor/mcp.json`; VS Code `mcp.json` and `settings.json` in the Code `User` folder; Windsurf
+  `mcp_config.json` in the Devin config folder (`%APPDATA%\devin\` on Windows, `~/.config/devin/`
+  elsewhere) and in `~/.codeium/windsurf/` and `~/.codeium/windsurf-next/`; Gemini CLI
+  `~/.gemini/settings.json` (under `$GEMINI_CLI_HOME` if set); GitHub Copilot
+  `~/.copilot/mcp-config.json` (`$COPILOT_HOME`); Continue's `~/.continue/mcpServers/*.json`
+  (`$CONTINUE_GLOBAL_DIR`). Continue's YAML files are not read yet. Missing files are skipped
+  silently.
 - **Files given:** only those. A missing one is reported as `unreadable, no such file`.
-- **`--home <dir>`** replaces the home folder and also drops the real `%APPDATA%`, so the run sees
+- **`--home <dir>`** replaces the home folder and also drops the real `%APPDATA%` and the other
+  folder variables above, so the run sees
   that folder as the whole user profile. Point it at an empty or nonexistent folder to check
   only the repo.
 - Files are parsed as JSONC (comments and trailing commas allowed).
@@ -99,7 +107,7 @@ instead and shows paths relative to it; a `--repo` folder that isn't there exits
 ## Reading the text output
 
 ```text
-mcpfrisk 0.0.0: checked 10 locations, found 2 configs with 1 server.
+mcpfrisk 0.0.0: checked 21 locations, found 2 configs with 1 server.
 
 .mcp.json (Claude Code, repo): 1 server, 2 findings
   .mcp.json:4  info  mcp-frisk/project-server  project-helper  the repo ships this server: ...
@@ -108,7 +116,8 @@ mcpfrisk 0.0.0: checked 10 locations, found 2 configs with 1 server.
 3 findings: 2 high, 1 info.
 ```
 
-- Header: locations checked (every candidate path), configs found, servers parsed.
+- Header: locations checked (every candidate path; a Continue `mcpServers` folder counts once),
+  configs found, servers parsed.
 - One block per config: `path (client, scope)`. Paths under the current folder are relative,
   paths under home start `~/`.
 - Each finding: `file:line  severity  rule-id  server  message`. For `auto-enable` the server

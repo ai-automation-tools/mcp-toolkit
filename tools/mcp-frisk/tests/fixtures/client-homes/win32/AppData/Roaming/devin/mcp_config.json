@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "win-cascade": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory"] }
+  }
+}
