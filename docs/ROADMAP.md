@@ -62,6 +62,7 @@ suite roadmap routine and built as `tools/<name>/`: the build plan's first usabl
 
 - [x] **New tool: `mcp-tool-clash`**: reads the saved `tools/list` of every MCP server in one setup and flags duplicate tool names, look-alike names and descriptions that talk about another server's tools. Spec: [`docs/ideas/mcp-tool-clash.md`](ideas/mcp-tool-clash.md) — done 2026-12-12: `tools/mcp-tool-clash/` with the three rules, text and inventory output and a browser demo; wired into `tools.json`, the README and the demo index; user docs in `mcp-toolkit-site` (docs pages `mcp-tool-clash-usage.html` and `mcp-tool-clash-rules.html`)
 - [ ] **New tool: `mcp-allow-audit`**: reads an agent's MCP permission rules (Claude Code `permissions.allow`/`deny` across user, project and local settings) and flags rules that do nothing, approvals for servers that aren't configured and whole-server grants that cover write tools. Spec: [`docs/ideas/mcp-allow-audit.md`](ideas/mcp-allow-audit.md).
+- [ ] **New tool: `mcp-hidden-text`**: reads the saved `tools/list` of MCP servers and flags text a person can't see but a model reads: invisible Unicode, bidi controls, terminal escapes, HTML comments and hidden Markdown in tool names, descriptions and schemas. Spec: [`docs/ideas/mcp-hidden-text.md`](ideas/mcp-hidden-text.md).
 
 ### Growth
 
