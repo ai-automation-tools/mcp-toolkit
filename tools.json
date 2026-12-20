@@ -36,6 +36,18 @@
       "source": "tools/mcp-tool-clash/",
       "icon": "icons/mcp-tool-clash.svg",
       "color": "#f59e0b"
+    },
+    {
+      "id": "mcp-allow-audit",
+      "name": "mcp-allow-audit",
+      "kind": "CLI",
+      "question": "Do my MCP permission rules do what I think: any that do nothing, approve a server I don't have, or cover a write tool?",
+      "summary": "Reads an agent's MCP permission rules and the MCP configs of the same setup, and flags rules Claude Code skips, approvals for servers that aren't configured and whole-server grants that cover write tools.",
+      "docs": "mcp-allow-audit-usage.html",
+      "demo": "mcp-allow-audit/",
+      "source": "tools/mcp-allow-audit/",
+      "icon": "icons/mcp-allow-audit.svg",
+      "color": "#22c55e"
     }
   ]
 }

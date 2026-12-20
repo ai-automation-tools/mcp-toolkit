@@ -1,0 +1,1 @@
+{ "permissions": { "allow": ["mcp__notes__list_notes", "Bash(npm test)"], "deny": ["mcp__notes__delete_note"] } }
