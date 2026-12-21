@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__notes__*",
+      "mcp__files__*",
+      "mcp__calendar__*",
+      "mcp__*",
+      "mcp__files__read_file(path:/tmp/*)",
+      "Bash(npm test)"
+    ],
+    "deny": ["mcp__mailer__send_email"]
+  }
+}

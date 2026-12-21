@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mcp-allow-audit: see what your MCP permission rules really allow</title>
+  <meta name="description" content="Reads an agent's MCP permission rules and the MCP configs of the same setup, and flags rules that do nothing, approvals for servers that aren't configured and whole-server grants that cover write tools. Offline, no account.">
+  <meta name="build" content="__BUILD_SHA__">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; --bg: #060606; --surface: #0b0b0c; --line: #18181b; --fg: #fafafa; --mid: #a1a1aa; --dim: #71717a; --accent: #22c55e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg);
+           background-image: radial-gradient(rgba(255,255,255,0.06) 1.2px, transparent 0); background-size: 22px 22px;
+           color: var(--fg); font: 15px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+    /* Org source bar: ai-automation-tools.github.io docs/SOURCE-BAR.md. Full-bleed, top of page, in flow. */
+    .src-bar        { display: flex; align-items: center; gap: 16px; height: 34px; padding: 0 16px;
+                      background: var(--surface); border-bottom: 1px solid var(--line); font-size: 12px; }
+    .src-note       { margin: 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--dim); }
+    .src-note strong{ font-weight: 600; color: var(--accent); }
+    .src-link       { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--mid); text-decoration: none; }
+    .src-link:hover, .src-link:focus-visible { color: var(--fg); }
+
+    main { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 20px 48px; }
+    header { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+    header img { width: 48px; height: 48px; flex: none; }
+    h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+    p { margin: 0 0 12px; color: var(--mid); }
+    code, textarea, pre { font: 13px/1.5 "JetBrains Mono", ui-monospace, monospace; }
+    .banner { margin: 0 0 16px; padding: 12px 16px; border: 1px solid #7f1d1d; border-left: 4px solid #ef4444; border-radius: 8px;
+              background: #1c0a0a; color: #fecaca; white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 600; }
+    .banner[data-level="low"] { border-color: #1e3a5f; border-left-color: #3b82f6; background: #0a1220; color: #bfdbfe; }
+    .banner[data-level="medium"] { border-color: #78350f; border-left-color: #f59e0b; background: #1c1407; color: #fde68a; }
+        .boxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; color: var(--mid); font-size: 13px; }
+    textarea { width: 100%; height: 280px; padding: 12px; resize: vertical; border: 1px solid var(--line); border-radius: 8px;
+               background: var(--surface); color: var(--fg); }
+    textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    h2 { margin: 0 0 6px; color: var(--mid); font-size: 13px; font-weight: 400; }
+    pre { margin: 0; padding: 12px; min-height: 120px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+          white-space: pre-wrap; overflow-wrap: anywhere; }
+    /* iOS zooms into any field under 16px */
+    @media (max-width: 640px) { textarea { font-size: 16px; } }
+  </style>
+</head>
+<body>
+
+<div class="src-bar">
+  <p class="src-note"><strong>Demo</strong> &middot; runs in your browser, nothing you paste leaves the page.</p>
+  <a class="src-link" href="https://github.com/ai-automation-tools/mcp-toolkit/tree/main/tools/mcp-allow-audit" target="_blank" rel="noopener">
+    <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+    View source
+  </a>
+</div>
+
+<main>
+  <header>
+    <img src="favicon.svg" alt="mcp-allow-audit icon: a shield with a check mark">
+    <h1>See what your MCP permission rules really allow</h1>
+  </header>
+  <p>Approvals you wrote once drift from the setup they were for: a rule written with parentheses is skipped, an approval outlives its server, and a whole-server approval quietly covers <code>delete_file</code> too. Paste each settings file and MCP config below, keyed by file name; a key that starts with <code>tools/</code> is a saved <code>tools/list</code>. The page runs the same engine as the <code>mcp-allow-audit</code> CLI. The sample is a fictional setup with five planted problems.</p>
+  <div id="banner" class="banner" role="status" hidden></div>
+  <div class="boxes">
+    <div>
+      <label for="files">Files: <code>{ "&lt;file name&gt;": &lt;its contents&gt;, ... }</code></label>
+      <textarea id="files" spellcheck="false" autocomplete="off"></textarea>
+    </div>
+  </div>
+  <h2 id="report-label">What it finds (the same text <code>mcp-allow-audit</code> prints)</h2>
+  <pre id="report" aria-labelledby="report-label" aria-live="polite">Loading the engine...</pre>
+  <noscript><p>The check runs in your browser and needs JavaScript.</p></noscript>
+</main>
+<script type="module" src="app.js"></script>
+
+</body>
+</html>

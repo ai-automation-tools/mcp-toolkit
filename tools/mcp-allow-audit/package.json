@@ -1,0 +1,31 @@
+{
+  "name": "mcp-allow-audit",
+  "version": "0.0.0",
+  "description": "Reads an agent's MCP permission rules and the MCP configs of the same setup, and flags rules that do nothing, approvals for servers that are not configured and whole-server grants that cover write tools. Offline, no account.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Mike Schecht",
+  "bin": {
+    "mcp-allow-audit": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/build-site.ts",
+    "test": "node --test",
+    "lint": "eslint . && tsc --noEmit"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.8",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "eslint": "^9.39.5",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.75.0"
+  }
+}

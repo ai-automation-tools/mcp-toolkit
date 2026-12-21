@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "notes": { "command": "node", "args": ["notes-server.js"] },
+    "files": { "command": "node", "args": ["files-server.js"] }
+  }
+}
