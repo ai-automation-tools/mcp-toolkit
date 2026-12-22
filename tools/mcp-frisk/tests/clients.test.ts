@@ -23,8 +23,9 @@ test("the clients repo: Gemini CLI, Windsurf and Continue files are read as repo
     [
       [".gemini/settings.json", "Gemini CLI", "repo", "ok", ["gemini-build", "gemini-docs"]],
       [".devin/mcp_config.json", "Windsurf", "repo", "ok", ["devin-helper"]],
-      // A Continue file with no `mcpServers` is one server named after the file; YAML is not read.
+      // A Continue JSON file with no `mcpServers` is one server named after the file.
       [".continue/mcpServers/browser.json", "Continue", "repo", "ok", ["browser"]],
+      [".continue/mcpServers/notes.yaml", "Continue", "repo", "ok", ["notes"]],
       [".continue/mcpServers/team/mcp.json", "Continue", "repo", "ok", ["team-db"]],
     ],
   );
@@ -35,6 +36,8 @@ test("the clients repo: Gemini CLI, Windsurf and Continue files are read as repo
     ".devin/mcp_config.json:4 mcp-frisk/project-server devin-helper",
     ".devin/mcp_config.json:5 mcp-frisk/inline-code devin-helper",
     ".continue/mcpServers/browser.json:2 mcp-frisk/project-server browser",
+    ".continue/mcpServers/notes.yaml:6 mcp-frisk/project-server notes",
+    ".continue/mcpServers/notes.yaml:8 mcp-frisk/shell-wrapper notes",
     ".continue/mcpServers/team/mcp.json:4 mcp-frisk/project-server team-db",
     ".continue/mcpServers/team/mcp.json:5 mcp-frisk/shell-wrapper team-db",
   ]);
@@ -45,8 +48,9 @@ test("the clients repo: Gemini CLI, Windsurf and Continue files are read as repo
 test("the CLI reports the clients repo, and --fail-on high fails on it", () => {
   const r = run({ cwd: repo, home: noHome, platform: "linux", env: {}, argv: ["--fail-on", "high"] });
   assert.equal(r.code, 1);
-  assert.match(r.stdout, /checked 21 locations, found 4 configs with 5 servers\./);
+  assert.match(r.stdout, /checked 22 locations, found 5 configs with 6 servers\./);
   assert.match(r.stdout, /\.gemini\/settings\.json \(Gemini CLI, repo\)/);
+  assert.match(r.stdout, /\.continue\/mcpServers\/notes\.yaml:8 +high +mcp-frisk\/shell-wrapper +notes/);
   assert.match(r.stdout, /\.continue\/mcpServers\/team\/mcp\.json:5 +high +mcp-frisk\/shell-wrapper +team-db/);
 });
 
@@ -63,18 +67,34 @@ for (const platform of ["linux", "win32"] as const) {
         ["Windsurf", "user", "ok", [`${tag}-windsurf`, `${tag}-windsurf-shell`]],
         ["Gemini CLI", "user", "ok", [`${tag}-gemini`]],
         ["GitHub Copilot", "user", "ok", [`${tag}-copilot`]],
+        ["Continue", "user", "ok", [`${tag}-files`, `${tag}-shell`, `${tag}-docs`]],
         ["Continue", "user", "ok", ["notes"]],
       ],
     );
     const rules = reports.flatMap((r) => r.findings.map((f) => `${f.server} ${f.ruleId}`));
     assert.deepEqual(rules, [
       `${tag}-windsurf-shell mcp-frisk/shell-wrapper`,
+      `${tag}-shell mcp-frisk/shell-wrapper`,
+      `${tag}-shell mcp-frisk/plaintext-secret`,
       "notes mcp-frisk/inline-code",
     ]);
+    const config = reports.find((r) => r.path.endsWith("config.yaml"));
+    assert.equal(config?.servers[0].allowShape, "npx -y <pkg>", "a merged `command` is read");
+    assert.deepEqual(config?.problems.map((p) => p.line), [30], "the `uses` entry is reported, not skipped");
     // A user's own files are not repo configs: no project-server finding.
     assert.ok(!rules.some((r) => r.endsWith("project-server")));
   });
 }
+
+test("a malformed YAML file is unparseable with its line, and .yaml and .yml are read as YAML by name", () => {
+  const file = join(fixtures, "edge", "malformed.yaml");
+  const r = run({ cwd: repo, home: noHome, platform: "linux", env: {}, argv: [file] });
+  assert.equal(r.code, 0);
+  assert.match(r.stdout, /malformed\.yaml: unparseable at line 8, expected ',' or '\]'/);
+  const fs = { size: () => 1, read: () => "mcpServers:\n  - {name: a, command: npx}\n", list: () => ["b.yml", "a.yaml", "c.txt"] };
+  const folder = scanFiles([{ path: "servers", client: "Continue", scope: "repo", folder: true }], fs);
+  assert.deepEqual(folder.map((f) => [f.path, f.servers.map((s) => s.server.name)]), [[join("servers", "a.yaml"), ["a"]], [join("servers", "b.yml"), ["a"]]]);
+});
 
 test("a single-server file: only with a name, and only when the file has no server block", () => {
   const parse = (t: string) => {

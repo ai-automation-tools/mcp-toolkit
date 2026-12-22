@@ -41,10 +41,10 @@ Keys are shown as prefix plus last four, never in full.
 With no files, checks the current folder's (or --repo's) .mcp.json,
 .claude/settings.json, .claude/settings.local.json, .vscode/mcp.json,
 .cursor/mcp.json, .gemini/settings.json, .devin/mcp_config.json,
-.devin/mcp_config.local.json, .devin/config.json and the JSON files under
-.continue/mcpServers/, then the per-user configs for Claude Code, Claude
+.devin/mcp_config.local.json, .devin/config.json and the JSON and YAML files
+under .continue/mcpServers/, then the per-user configs for Claude Code, Claude
 Desktop, Cursor, VS Code, Windsurf, Gemini CLI, GitHub Copilot and Continue.
-With files, checks just those.
+With files, checks just those: .yaml and .yml as YAML, the rest as JSON.
 
 Options:
   --repo <dir>          read the repo's configs from this folder, not the current one
