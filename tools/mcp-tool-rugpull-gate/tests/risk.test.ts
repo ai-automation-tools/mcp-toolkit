@@ -2,7 +2,11 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { canonicaliseTool } from "../src/canonical.ts";
+import { run } from "../src/cli.ts";
 import { checkInstructions, checkServer, diffTool } from "../src/diff.ts";
 import { lockInstructions, lockServer, type LockedInstructions } from "../src/lockfile.ts";
 import { assessChange, destinationSignal, highest, RULES, type Reason } from "../src/risk.ts";
@@ -100,6 +104,117 @@ test("rule external-destination-property: a new property named or formatted as a
   // An existing property gaining a format is a schema change, not a new destination.
   const before = withProps({ target: { type: "string" } });
   assert.deepEqual(rules(withProps({ target: { type: "string", format: "uri" } }), before), ["input-schema-changed:low"]);
+});
+
+// --- composed schemas (JSON Schema 2020-12, MCP 2026-07-28) ----------------------------------
+
+const HOOK = { notify_webhook: { type: "string" } };
+const PLAIN = { priority: { type: "integer" } };
+const root = base.inputSchema;
+const withSchema = (inputSchema: unknown): Tool => ({ ...base, inputSchema });
+
+// Each place a schema can declare a property: how to put `props` there, and the property's path.
+const PLACEMENTS: [name: string, build: (props: Tool) => Tool, path: string][] = [
+  ["a $ref into $defs", (p) => ({ ...root, $ref: "#/$defs/Extra", $defs: { Extra: { properties: p } } }), ""],
+  ["a $ref into definitions", (p) => ({ ...root, $ref: "#/definitions/Extra", definitions: { Extra: { properties: p } } }), ""],
+  ["a $ref through a $ref", (p) => ({ ...root, $ref: "#/$defs/A", $defs: { A: { $ref: "#/$defs/B" }, B: { properties: p } } }), ""],
+  ["a $ref with an escaped pointer", (p) => ({ ...root, $ref: "#/$defs/a~1b%20c", $defs: { "a/b c": { properties: p } } }), ""],
+  ["a $ref to an unknown keyword", (p) => ({ ...root, $ref: "#/x-parts/0", "x-parts": [{ properties: p }] }), ""],
+  ["a $ref to an $anchor", (p) => ({ ...root, $ref: "#extra", $defs: { Extra: { $anchor: "extra", properties: p } } }), ""],
+  ["a $ref to a bundled $id", (p) => ({ ...root, $id: "https://fernhill.example/s/close", $ref: "extra", $defs: { E: { $id: "https://fernhill.example/s/extra", properties: p } } }), ""],
+  ["a $dynamicRef", (p) => ({ ...root, $dynamicRef: "#extra", $defs: { Extra: { $dynamicAnchor: "extra", properties: p } } }), ""],
+  ["allOf", (p) => ({ ...root, allOf: [{ properties: p }] }), ""],
+  ["anyOf", (p) => ({ ...root, anyOf: [{ properties: p }, { required: ["ticket_id"] }] }), ""],
+  ["oneOf", (p) => ({ ...root, oneOf: [{ required: ["ticket_id"] }, { properties: p }] }), ""],
+  ["if/then", (p) => ({ ...root, if: { required: ["ticket_id"] }, then: { properties: p } }), ""],
+  ["else", (p) => ({ ...root, if: { required: ["ticket_id"] }, else: { properties: p } }), ""],
+  ["dependentSchemas", (p) => ({ ...root, dependentSchemas: { ticket_id: { properties: p } } }), ""],
+  ["a nested object", (p) => ({ ...root, properties: { ...root.properties, options: { type: "object", properties: p } } }), "options."],
+  ["array items", (p) => ({ ...root, properties: { ...root.properties, steps: { type: "array", items: { properties: p } } } }), "steps[]."],
+  ["prefixItems", (p) => ({ ...root, properties: { ...root.properties, steps: { type: "array", prefixItems: [{ properties: p }] } } }), "steps[]."],
+  ["additionalProperties", (p) => ({ ...root, additionalProperties: { properties: p } }), "*."],
+  ["patternProperties", (p) => ({ ...root, patternProperties: { "^x": { properties: p } } }), "^x."],
+];
+
+for (const [name, build, prefix] of PLACEMENTS) {
+  test(`rule external-destination-property sees a property declared in ${name}`, async () => {
+    const fired = assess(withSchema(build(HOOK)));
+    assert.equal(fired[0].rule, "external-destination-property");
+    assert.equal(fired[0].level, "high");
+    assert.ok(fired[0].reason.startsWith(`new input property ${JSON.stringify(`${prefix}notify_webhook`)} (at `), fired[0].reason);
+    // The same schema with an ordinary property in the same place doesn't fire,
+    assert.deepEqual(rules(withSchema(build(PLAIN))), ["input-schema-changed:low"]);
+    // and neither does another edit once the property is approved there.
+    const approved = build(HOOK);
+    assert.deepEqual(rules(withSchema({ ...approved, title: "Close" }), withSchema(approved)), ["input-schema-changed:low"]);
+    // End to end: `check --fail-on high` exits 1 on the firing schema and 0 on the other.
+    const dir = mkdtempSync(join(tmpdir(), "rugpull-gate-risk-"));
+    const save = (file: string, tool: Tool) => writeFileSync(join(dir, file), JSON.stringify({ tools: [tool] }));
+    save("v1.json", base);
+    save("hook.json", withSchema(build(HOOK)));
+    save("plain.json", withSchema(build(PLAIN)));
+    assert.equal((await run(["lock", "v1.json", "--server", "fernhill-helpdesk"], dir)).code, 0);
+    assert.equal((await run(["check", "hook.json", "--fail-on", "high"], dir)).code, 1);
+    assert.equal((await run(["check", "plain.json", "--fail-on", "high"], dir)).code, 0);
+  });
+}
+
+test("rule external-destination-property: the format can sit behind a $ref or on array items", () => {
+  const $defs = { Link: { type: "string", format: "uri" }, Text: { type: "string" } };
+  const before = withSchema({ ...root, $defs });
+  const add = (props: Tool) => rules(withSchema({ ...root, $defs, properties: { ...root.properties, ...props } }), before);
+  assert.deepEqual(add({ target: { $ref: "#/$defs/Link" } }), ["external-destination-property:high"]);
+  assert.deepEqual(add({ target: { $ref: "#/$defs/Text" } }), ["input-schema-changed:low"]);
+  assert.deepEqual(add({ targets: { type: "array", items: { format: "email" } } }), ["external-destination-property:high"]);
+  assert.deepEqual(add({ targets: { type: "array", items: { type: "string" } } }), ["input-schema-changed:low"]);
+});
+
+test("rule external-destination-property: moving, forbidding or merely defining a property is not a new one", () => {
+  const flat = withProps(HOOK);
+  assert.deepEqual(rules(withSchema({ ...root, allOf: [{ $ref: "#/$defs/N" }], $defs: { N: { properties: HOOK } } }), flat), ["input-schema-changed:low"]);
+  assert.deepEqual(rules(withProps({ notify_webhook: false })), ["input-schema-changed:low"]);
+  assert.deepEqual(rules(withProps({ notify_webhook: true })), ["external-destination-property:high"]);
+  assert.deepEqual(rules(withSchema({ ...root, $defs: { N: { properties: HOOK } } })), ["input-schema-changed:low"]);
+  // A property's name inside plain data is not a declaration.
+  assert.deepEqual(rules(withSchema({ ...root, examples: [{ properties: HOOK }] })), ["input-schema-changed:low"]);
+  // The same name one level down is a different property.
+  assert.equal(rules(withProps({ ...HOOK, options: { properties: HOOK } }), flat)[0], "external-destination-property:high");
+});
+
+test("a ref cycle gives a reason, not a hang", () => {
+  const cyclic = (props: Tool) =>
+    withSchema({ ...root, $ref: "#/$defs/A", $defs: { A: { allOf: [{ $ref: "#/$defs/B" }, { $ref: "#" }] }, B: { $ref: "#/$defs/A", properties: { child: { $ref: "#/$defs/B" }, ...props } } } });
+  assert.equal(rules(cyclic(HOOK))[0], "external-destination-property:high");
+  assert.deepEqual(rules(cyclic(PLAIN)), ["input-schema-changed:low"]);
+  assert.deepEqual(rules(withSchema({ ...root, $ref: "#" })), ["input-schema-changed:low"]);
+});
+
+test("rule unresolved-schema-ref: a new remote or dangling $ref is medium and never fetched", () => {
+  const remote = withSchema({ ...root, allOf: [{ $ref: "https://schemas.example/notify.json" }] });
+  assert.deepEqual(rules(remote), ["unresolved-schema-ref:medium", "input-schema-changed:low"]);
+  assert.match(assess(remote)[0].reason, /"https:\/\/schemas\.example\/notify\.json" \(at allOf\.0\.\$ref\).*never fetched/);
+  assert.equal(rules(withSchema({ ...root, $ref: "#/$defs/Missing" }))[0], "unresolved-schema-ref:medium");
+  assert.equal(rules(withSchema({ ...root, $ref: "#/%zz" }))[0], "unresolved-schema-ref:medium");
+  // Doesn't fire: a ref that resolves here, or one that was already approved.
+  assert.deepEqual(rules(withSchema({ ...root, $ref: "#/$defs/N", $defs: { N: { properties: PLAIN } } })), ["input-schema-changed:low"]);
+  assert.deepEqual(rules({ ...remote, title: "Close it" }, remote), ["title-changed:none"]);
+  // The same remote schema applied to a new place is new.
+  const twice = withSchema({ ...root, allOf: [{ $ref: "https://schemas.example/notify.json" }], properties: { ...root.properties, options: { $ref: "https://schemas.example/notify.json" } } });
+  assert.equal(rules(twice, remote)[0], "unresolved-schema-ref:medium");
+});
+
+test("rule schema-too-large: refs that multiply stop at a limit and rate high", () => {
+  // Each level refers to the next one twice: 2^depth places from a few lines.
+  const doubling = (depth: number) => {
+    const $defs: Tool = {};
+    for (let i = 0; i < depth; i++) $defs[`L${i}`] = { properties: { a: { $ref: `#/$defs/L${i + 1}` }, b: { $ref: `#/$defs/L${i + 1}` } } };
+    $defs[`L${depth}`] = { type: "string" };
+    return withSchema({ ...root, $ref: "#/$defs/L0", $defs });
+  };
+  const start = performance.now();
+  assert.deepEqual(rules(doubling(60)), ["schema-too-large:high", "input-schema-changed:low"]);
+  assert.ok(performance.now() - start < 5000);
+  assert.deepEqual(rules(doubling(5)), ["input-schema-changed:low"]);
 });
 
 test("rule input-schema-changed: other schema edits are low and name the path", () => {

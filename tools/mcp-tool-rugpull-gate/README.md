@@ -132,7 +132,7 @@ review.
 | Folder | What's inside |
 |:---|:---|
 | [**📚 docs/**](docs/README.md) | The roadmap, the changelog, the spec and build plan, and ADR-001. |
-| [**🧩 src/**](src/) | `cli.ts` (file I/O and exit codes) around a pure core (`canonical.ts`, `lockfile.ts`, `diff.ts`, `risk.ts`, `report.ts`, `inventory.ts`, `sarif.ts`, `leanproxy.ts`) that the browser demo imports too. |
+| [**🧩 src/**](src/) | `cli.ts` (file I/O and exit codes) around a pure core (`canonical.ts`, `lockfile.ts`, `diff.ts`, `schema.ts`, `risk.ts`, `report.ts`, `inventory.ts`, `sarif.ts`, `leanproxy.ts`) that the browser demo imports too. |
 | [**📐 schemas/**](schemas/) | The agent inventory schema v0.1, vendored from `ai-automation-tools.dev`, and the OASIS SARIF 2.1.0 schema. |
 | [**🧪 tests/**](tests/) | `node:test` suites, run with `npm test`. |
 | [**🤖 skills/**](skills/mcp-tool-rugpull-gate/SKILL.md) | An agent skill (Claude Code, Codex and others) that teaches an agent in any repo to install `rugpull-gate`, run `lock`, `check` and `approve`, and read the report. |

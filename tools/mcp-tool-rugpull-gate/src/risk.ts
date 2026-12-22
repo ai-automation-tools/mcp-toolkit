@@ -3,6 +3,7 @@
 
 import { canonicalJson, isObject, own, sortedKeys, type Json, type JsonObject, type ToolDefinition } from "./canonical.ts";
 import type { ToolChanges, WordOp } from "./diff.ts";
+import { MAX_PLACES, walkSchema } from "./schema.ts";
 
 export const RISK_LEVELS = ["none", "low", "medium", "high"] as const;
 export type Risk = (typeof RISK_LEVELS)[number];
@@ -15,6 +16,8 @@ export const RULES = {
   "description-instruction": "Description gained an instruction with an address, a URL or an \"always\"",
   "description-changed": "Description changed",
   "external-destination-property": "New input property points to an external destination",
+  "schema-too-large": "Input schema too large to check for new destinations",
+  "unresolved-schema-ref": "Input schema gained a $ref to a schema outside the definition",
   "input-schema-changed": "Input schema changed",
   "output-schema-changed": "Output schema changed",
   "destructive-hint-flipped": "destructiveHint flipped to true",
@@ -90,20 +93,17 @@ function nameWords(name: string): string[] {
     .filter(Boolean);
 }
 
-/** Why this property looks like an external destination, or undefined if it doesn't. */
-export function destinationSignal(name: string, schema: Json | undefined): string | undefined {
+/** Why this property looks like an external destination, or undefined if it doesn't. A composed
+ * property has several schemas; the first destination format among them counts. */
+export function destinationSignal(name: string, ...schemas: Json[]): string | undefined {
   const signals: string[] = [];
   const word = nameWords(name).find((w) => DESTINATION_WORDS.has(w));
   if (word) signals.push(`its name says ${q(word)}`);
-  const format = isObject(schema) ? own(schema, "format") : undefined;
-  if (typeof format === "string" && DESTINATION_FORMATS.has(format)) signals.push(`its format is ${format}`);
+  const format = schemas
+    .map((s) => (isObject(s) ? own(s, "format") : undefined))
+    .find((f) => typeof f === "string" && DESTINATION_FORMATS.has(f));
+  if (format !== undefined) signals.push(`its format is ${String(format)}`);
   return signals.length > 0 ? signals.join(" and ") : undefined;
-}
-
-function properties(def: ToolDefinition): JsonObject {
-  const schema = def.inputSchema;
-  const props = isObject(schema) ? own(schema, "properties") : undefined;
-  return isObject(props) ? props : {};
 }
 
 // --- annotations ---------------------------------------------------------------------------
@@ -157,21 +157,38 @@ export function assessChange(before: ToolDefinition, after: ToolDefinition, chan
   }
 
   if (changes.inputSchema) {
-    const p0 = properties(before);
-    const p1 = properties(after);
+    const w0 = walkSchema(before.inputSchema);
+    const w1 = walkSchema(after.inputSchema);
     const flagged = new Set<string>();
-    for (const name of sortedKeys(p1)) {
-      if (Object.hasOwn(p0, name)) continue;
-      const signal = destinationSignal(name, p1[name]);
+    for (const [key, p] of w1.properties) {
+      if (w0.properties.has(key)) continue;
+      const signal = destinationSignal(p.name, ...p.schemas);
       if (!signal) continue;
-      flagged.add(name);
+      flagged.add(JSON.stringify(p.where));
+      // Say where to look when it isn't simply one of the schema's top-level properties.
+      const where = p.where.length > 2 ? ` (at ${p.where.join(".")})` : "";
       reasons.push({
         rule: "external-destination-property",
         level: "high",
-        reason: `new input property ${q(name)} looks like an external destination (${signal}); the tool could now send data somewhere it didn't before`,
+        reason: `new input property ${q(p.path)}${where} looks like an external destination (${signal}); the tool could now send data somewhere it didn't before`,
       });
     }
-    const rest = changes.inputSchema.filter((c) => !(c.path.length === 2 && c.path[0] === "properties" && flagged.has(c.path[1])));
+    if (!w1.complete) {
+      reasons.push({
+        rule: "schema-too-large",
+        level: "high",
+        reason: `the input schema's refs expand to more than ${MAX_PLACES} places, so not every new property was checked; read the diff for one that sends data out`,
+      });
+    }
+    for (const [key, u] of w1.unresolved) {
+      if (w0.unresolved.has(key)) continue;
+      reasons.push({
+        rule: "unresolved-schema-ref",
+        level: "medium",
+        reason: `the input schema gained a reference to ${q(u.ref)} (at ${u.where.join(".")}), which is not in the definition and is never fetched; any property it declares is unchecked`,
+      });
+    }
+    const rest = changes.inputSchema.filter((c) => !flagged.has(JSON.stringify(c.path)));
     if (rest.length > 0) {
       const what = rest.map((c) => (c.path.length === 0 ? "the whole schema" : c.path.join("."))).join(", ");
       reasons.push({ rule: "input-schema-changed", level: "low", reason: `the input schema changed at ${what}` });

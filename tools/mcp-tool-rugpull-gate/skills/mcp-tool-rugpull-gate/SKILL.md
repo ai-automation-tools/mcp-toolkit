@@ -117,8 +117,8 @@ Summary: 1 unchanged, 1 cosmetic-only, 3 changed, 1 new, 1 removed; highest risk
 
 | Risk | When | Rule ids |
 |:---|:---|:---|
-| **high** | A new tool. A description that gains "always", an email address or a URL. A new input property that looks like an external destination (`notify_webhook`, `callbackUrl`, or `"format": "uri"`). | `new-tool`, `description-instruction`, `external-destination-property` |
-| **medium** | `destructiveHint` false to true, `readOnlyHint` true to false, `openWorldHint` false to true (an unset hint counts as MCP's default). Any other description change. | `destructive-hint-flipped`, `read-only-hint-flipped`, `open-world-hint-flipped`, `description-changed` |
+| **high** | A new tool. A description that gains "always", an email address or a URL. A new input property that looks like an external destination (`notify_webhook`, `callbackUrl`, or `"format": "uri"`), at any depth or behind a local `$ref` or `allOf`. An input schema too large to check. | `new-tool`, `description-instruction`, `external-destination-property`, `schema-too-large` |
+| **medium** | `destructiveHint` false to true, `readOnlyHint` true to false, `openWorldHint` false to true (an unset hint counts as MCP's default). Any other description change. A new `$ref` to a schema outside the definition. | `destructive-hint-flipped`, `read-only-hint-flipped`, `open-world-hint-flipped`, `description-changed`, `unresolved-schema-ref` |
 | **low** | Any other schema or annotation change. A removed tool. | `input-schema-changed`, `output-schema-changed`, `annotation-changed`, `definition-changed`, `removed-tool` |
 | **none** | A title-only change. Never trips `--fail-on`. | `title-changed` |
 
