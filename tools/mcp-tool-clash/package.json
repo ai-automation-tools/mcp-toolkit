@@ -26,6 +26,6 @@
     "ajv-formats": "^3.0.1",
     "eslint": "^9.39.5",
     "typescript": "~6.0",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   }
 }
