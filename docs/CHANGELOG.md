@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-21
+
+- Roadmap: queued publishing `mcp-allow-audit` as a weekly Cronsole template.
+
 ## 2026-12-19
 
 - *New tools* Built `tools/mcp-allow-audit/`, the first version from its idea file: loader for Claude Code settings files and MCP configs, the three config-only rules (`dead-rule`, `orphan-allow`, `broad-allow`), text and inventory output with `--fail-on`, `--tools` for saved tool lists, and a browser demo. Wired into `tools.json`, the README and the demo index; user docs in `mcp-toolkit-site` (`mcp-allow-audit-usage.html` and `mcp-allow-audit-rules.html`).
