@@ -12,6 +12,8 @@ The MCP Toolkit: the org's tools for MCP servers in one repo, one folder each un
 | mcp-frisk | `tools/mcp-frisk/` | [`AGENTS.md`](tools/mcp-frisk/AGENTS.md) |
 | mcp-tool-rugpull-gate | `tools/mcp-tool-rugpull-gate/` | [`AGENTS.md`](tools/mcp-tool-rugpull-gate/AGENTS.md) |
 | mcp-tool-clash | `tools/mcp-tool-clash/` | [`AGENTS.md`](tools/mcp-tool-clash/AGENTS.md) |
+| mcp-allow-audit | `tools/mcp-allow-audit/` | [`AGENTS.md`](tools/mcp-allow-audit/AGENTS.md) |
+| mcp-hidden-text | `tools/mcp-hidden-text/` | [`AGENTS.md`](tools/mcp-hidden-text/AGENTS.md) |
 
 ## Rules
 

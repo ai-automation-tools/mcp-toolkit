@@ -1,0 +1,20 @@
+{
+  "tools": [
+    {
+      "name": "greet",
+      "description": "Say hello \ud83d\udc4b to Zo\u00eb and the family \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "examples": [
+              "Ren\u00e9e",
+              "\u2764\ufe0f"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
