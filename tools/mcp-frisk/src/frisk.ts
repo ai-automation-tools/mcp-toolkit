@@ -10,6 +10,7 @@ import { findSecrets, secretFindings } from "./secrets.ts";
 import type { SecretHit } from "./secrets.ts";
 import { extractServers } from "./servers.ts";
 import type { EntryProblem, ServerEntry } from "./servers.ts";
+import { parseYaml } from "./yaml.ts";
 
 export interface ServerReport {
   server: ServerEntry;
@@ -34,14 +35,16 @@ export interface FriskOptions {
   project?: boolean;
   /** A file with no server block is one server entry with this name (Continue's `mcpServers` folder). */
   single?: string;
+  /** The text is YAML (Continue's config files), not JSONC. */
+  yaml?: boolean;
 }
 
 export function friskText(text: string, opts: FriskOptions = {}): FriskResult {
-  const parsed = parseJsonc(text);
+  const parsed = opts.yaml ? parseYaml(text) : parseJsonc(text);
   if (!parsed.ok) {
     return { status: "unparseable", reason: parsed.reason, line: parsed.line, servers: [], problems: [], findings: [], settings: [] };
   }
-  const { servers, problems } = extractServers(parsed.root, opts.single);
+  const { servers, problems } = extractServers(parsed.root, opts.single, opts.yaml);
   const reports: ServerReport[] = [];
   const settings = autoEnableFindings(parsed.root);
   const findings: Finding[] = [...settings];

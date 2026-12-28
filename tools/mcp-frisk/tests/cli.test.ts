@@ -17,7 +17,7 @@ test("a run over the fixture repo and home lists findings as file:line, severity
   const r = run({ ...base, argv: [] });
   assert.equal(r.code, 0);
   assert.equal(r.stderr, "");
-  assert.match(r.stdout, /^mcpfrisk \d+\.\d+\.\d+: checked 21 locations, found 7 configs with 10 servers\./);
+  assert.match(r.stdout, /^mcpfrisk \d+\.\d+\.\d+: checked 22 locations, found 7 configs with 10 servers\./);
   assert.match(r.stdout, /\.mcp\.json:9 +high +mcp-frisk\/shell-wrapper +build-helper +"bash -c"/);
   assert.match(r.stdout, /\.cursor\/mcp\.json:3 +medium +mcp-frisk\/shell-variable +notes +unquoted shell variable "\$HOME"/);
   assert.match(r.stdout, /~\/\.claude\.json:9 +high +mcp-frisk\/shell-wrapper +project-db \[project \/home\/fixture\/work\/app\]/);
@@ -90,7 +90,7 @@ test("displayPath shows repo files relative and home files under ~", () => {
 });
 
 // ADR-001: the demo imports these, so they may not import Node built-ins, at runtime or at all.
-const BROWSER_SAFE = ["jsonc.ts", "servers.ts", "rules.ts", "secrets.ts", "frisk.ts", "format.ts", "version.ts", "demo.ts", "sarif.ts"];
+const BROWSER_SAFE = ["jsonc.ts", "yaml.ts", "servers.ts", "rules.ts", "secrets.ts", "frisk.ts", "format.ts", "version.ts", "demo.ts", "sarif.ts"];
 
 test("rule, parser and format modules import nothing but each other", () => {
   for (const file of BROWSER_SAFE) {

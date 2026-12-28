@@ -47,7 +47,8 @@ export const nodeFs: FileSystem = {
 /**
  * Frisk each candidate that exists. Missing files are left out, unless the user named them;
  * files that exist but can't be read are reported as unreadable with a reason, and files that
- * don't parse as unparseable. A folder candidate stands for every `.json` file under it.
+ * don't parse as unparseable. A folder candidate stands for every `.json`, `.yaml` and `.yml`
+ * file under it. A `.yaml` or `.yml` file is read as YAML, anything else as JSONC.
  */
 export function scanFiles(candidates: Candidate[], fs: FileSystem = nodeFs): FileReport[] {
   const reports: FileReport[] = [];
@@ -71,7 +72,7 @@ export function scanFiles(candidates: Candidate[], fs: FileSystem = nodeFs): Fil
       unreadable(c, isMissing(err) ? "no such file" : describeError(err));
       return;
     }
-    reports.push({ ...c, ...friskText(text, { project: c.scope === "repo", single }) });
+    reports.push({ ...c, ...friskText(text, { project: c.scope === "repo", single, yaml: /\.ya?ml$/i.test(c.path) }) });
   };
   for (const c of candidates) {
     if (!c.folder) {
@@ -85,8 +86,8 @@ export function scanFiles(candidates: Candidate[], fs: FileSystem = nodeFs): Fil
       unreadable(c, describeError(err));
       continue;
     }
-    for (const file of (files ?? []).filter((f) => f.endsWith(".json")).sort()) {
-      scanOne({ path: join(c.path, file), client: c.client, scope: c.scope }, basename(file, ".json"));
+    for (const file of (files ?? []).filter((f) => /\.(json|ya?ml)$/.test(f)).sort()) {
+      scanOne({ path: join(c.path, file), client: c.client, scope: c.scope }, file.endsWith(".json") ? basename(file, ".json") : undefined);
     }
   }
   return reports;
