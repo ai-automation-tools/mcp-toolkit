@@ -65,23 +65,25 @@ That is the whole surface: no subcommands, no config file, no settings of its ow
 
 - **No files given:** discovery. From the current folder: `.mcp.json`, `.claude/settings.json`,
   `.claude/settings.local.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`,
-  `.devin/mcp_config.json`, `.devin/mcp_config.local.json`, `.devin/config.json` and every `.json`
-  file under `.continue/mcpServers/` (scope `repo`). Then the per-user configs (scope `user`):
+  `.devin/mcp_config.json`, `.devin/mcp_config.local.json`, `.devin/config.json` and every `.json`,
+  `.yaml` and `.yml` file under `.continue/mcpServers/` (scope `repo`). Then the per-user configs (scope `user`):
   Claude Code `~/.claude.json`; Claude Desktop `claude_desktop_config.json` (`%APPDATA%\Claude\` on
   Windows, `~/Library/Application Support/Claude/` on macOS, `~/.config/Claude/` on Linux); Cursor
   `~/.cursor/mcp.json`; VS Code `mcp.json` and `settings.json` in the Code `User` folder; Windsurf
   `mcp_config.json` in the Devin config folder (`%APPDATA%\devin\` on Windows, `~/.config/devin/`
   elsewhere) and in `~/.codeium/windsurf/` and `~/.codeium/windsurf-next/`; Gemini CLI
   `~/.gemini/settings.json` (under `$GEMINI_CLI_HOME` if set); GitHub Copilot
-  `~/.copilot/mcp-config.json` (`$COPILOT_HOME`); Continue's `~/.continue/mcpServers/*.json`
-  (`$CONTINUE_GLOBAL_DIR`). Continue's YAML files are not read yet. Missing files are skipped
-  silently.
+  `~/.copilot/mcp-config.json` (`$COPILOT_HOME`); Continue's `~/.continue/config.yaml`
+  and the same files under `~/.continue/mcpServers/` (`$CONTINUE_GLOBAL_DIR`). Missing files are
+  skipped silently.
 - **Files given:** only those. A missing one is reported as `unreadable, no such file`.
 - **`--home <dir>`** replaces the home folder and also drops the real `%APPDATA%` and the other
   folder variables above, so the run sees
   that folder as the whole user profile. Point it at an empty or nonexistent folder to check
   only the repo.
-- Files are parsed as JSONC (comments and trailing commas allowed).
+- Files are parsed as JSONC (comments and trailing commas allowed); `.yaml` and `.yml` files as
+  YAML, anchors and `<<` merges included. A tag (`!!str`), a `? ` key or a second document makes a
+  YAML file `unparseable`.
 
 Run discovery from the repo root: the repo-scope paths are relative to the current folder.
 Where that can't be chosen (a scheduled job, a hook), `--repo <dir>` reads them from that folder
@@ -107,7 +109,7 @@ instead and shows paths relative to it; a `--repo` folder that isn't there exits
 ## Reading the text output
 
 ```text
-mcpfrisk 0.0.0: checked 21 locations, found 2 configs with 1 server.
+mcpfrisk 0.0.0: checked 22 locations, found 2 configs with 1 server.
 
 .mcp.json (Claude Code, repo): 1 server, 2 findings
   .mcp.json:4  info  mcp-frisk/project-server  project-helper  the repo ships this server: ...

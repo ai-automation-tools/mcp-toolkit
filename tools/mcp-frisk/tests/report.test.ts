@@ -45,7 +45,7 @@ test("--json over the fixture repo and home validates against the agent inventor
   assert.equal(doc.generatedAt, "2026-11-13T00:00:00.000Z");
   assert.equal(doc.producer.name, "mcp-frisk");
   assert.equal(doc.identities.length, 10);
-  assert.equal(doc.x.checked, 21);
+  assert.equal(doc.x.checked, 22);
   for (const id of doc.identities) {
     assert.equal(id.kind, "mcp-server");
     assert.equal(id.platform, "mcp");

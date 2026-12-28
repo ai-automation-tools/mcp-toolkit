@@ -12,8 +12,9 @@ export interface Candidate {
   client: string;
   scope: "repo" | "user" | "given";
   /**
-   * The path is a folder of config files, not a file: every `.json` file under it is read, and
-   * a file that is itself one server entry is that server, named after the file (Continue).
+   * The path is a folder of config files, not a file: every `.json`, `.yaml` and `.yml` file
+   * under it is read, and a JSON file that is itself one server entry is that server, named
+   * after the file (Continue).
    */
   folder?: true;
 }
@@ -44,6 +45,7 @@ export function candidatePaths(opts: DiscoverOptions): Candidate[] {
   const appData = appDataDir(opts);
   // Windsurf's Cascade keeps its servers in the Devin config folder, which is XDG-style on macOS too.
   const devinDir = platform === "win32" ? join(appData, "devin") : join(env.XDG_CONFIG_HOME || join(home, ".config"), "devin");
+  const continueDir = env.CONTINUE_GLOBAL_DIR || join(home, ".continue");
   const list: Candidate[] = [
     { path: join(cwd, ".mcp.json"), client: "Claude Code", scope: "repo" },
     // Not MCP configs, but they decide whether `.mcp.json` starts with no prompt (auto-enable).
@@ -67,7 +69,8 @@ export function candidatePaths(opts: DiscoverOptions): Candidate[] {
     { path: join(home, ".codeium", "windsurf-next", "mcp_config.json"), client: "Windsurf", scope: "user" },
     { path: join(env.GEMINI_CLI_HOME || home, ".gemini", "settings.json"), client: "Gemini CLI", scope: "user" },
     { path: join(env.COPILOT_HOME || join(home, ".copilot"), "mcp-config.json"), client: "GitHub Copilot", scope: "user" },
-    { path: join(env.CONTINUE_GLOBAL_DIR || join(home, ".continue"), "mcpServers"), client: "Continue", scope: "user", folder: true },
+    { path: join(continueDir, "config.yaml"), client: "Continue", scope: "user" },
+    { path: join(continueDir, "mcpServers"), client: "Continue", scope: "user", folder: true },
   ];
   const seen = new Set<string>();
   return list.filter((c) => {

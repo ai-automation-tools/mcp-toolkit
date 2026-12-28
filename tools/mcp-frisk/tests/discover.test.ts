@@ -47,6 +47,7 @@ const USER_PATHS: Record<Platform, [string, string][]> = {
     [".codeium/windsurf-next/mcp_config.json", "Windsurf"],
     [".gemini/settings.json", "Gemini CLI"],
     [".copilot/mcp-config.json", "GitHub Copilot"],
+    [".continue/config.yaml", "Continue"],
     [".continue/mcpServers", "Continue"],
   ],
   darwin: [
@@ -60,6 +61,7 @@ const USER_PATHS: Record<Platform, [string, string][]> = {
     [".codeium/windsurf-next/mcp_config.json", "Windsurf"],
     [".gemini/settings.json", "Gemini CLI"],
     [".copilot/mcp-config.json", "GitHub Copilot"],
+    [".continue/config.yaml", "Continue"],
     [".continue/mcpServers", "Continue"],
   ],
   win32: [
@@ -73,6 +75,7 @@ const USER_PATHS: Record<Platform, [string, string][]> = {
     [".codeium/windsurf-next/mcp_config.json", "Windsurf"],
     [".gemini/settings.json", "Gemini CLI"],
     [".copilot/mcp-config.json", "GitHub Copilot"],
+    [".continue/config.yaml", "Continue"],
     [".continue/mcpServers", "Continue"],
   ],
 };
@@ -114,7 +117,7 @@ test("COPILOT_HOME, GEMINI_CLI_HOME, CONTINUE_GLOBAL_DIR and XDG_CONFIG_HOME mov
   const user = (platform: Platform) =>
     candidatePaths({ cwd: emptyRepo, home: "h", platform, env }).filter((c) => c.scope === "user").map((c) => c.path);
   const mac = user("darwin");
-  for (const p of [join("cp", "mcp-config.json"), join("gm", ".gemini", "settings.json"), join("ct", "mcpServers"), join("xdg", "devin", "mcp_config.json")]) {
+  for (const p of [join("cp", "mcp-config.json"), join("gm", ".gemini", "settings.json"), join("ct", "config.yaml"), join("ct", "mcpServers"), join("xdg", "devin", "mcp_config.json")]) {
     assert.ok(mac.includes(p), p);
   }
   assert.ok(user("win32").includes(join("h", "AppData", "Roaming", "devin", "mcp_config.json")));
