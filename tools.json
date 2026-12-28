@@ -48,6 +48,18 @@
       "source": "tools/mcp-allow-audit/",
       "icon": "icons/mcp-allow-audit.svg",
       "color": "#22c55e"
+    },
+    {
+      "id": "mcp-hidden-text",
+      "name": "mcp-hidden-text",
+      "kind": "CLI",
+      "question": "Do my MCP servers' tools carry text I can't see but the model reads: invisible Unicode, bidi controls, terminal escapes or hidden markup?",
+      "summary": "Reads the saved tool list of your MCP servers and flags invisible Unicode, bidi controls, terminal escapes and hidden markup, with every hidden character written out.",
+      "docs": "mcp-hidden-text-usage.html",
+      "demo": "mcp-hidden-text/",
+      "source": "tools/mcp-hidden-text/",
+      "icon": "icons/mcp-hidden-text.svg",
+      "color": "#a855f7"
     }
   ]
 }
