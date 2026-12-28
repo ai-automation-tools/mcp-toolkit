@@ -20,6 +20,7 @@ Entries that close a roadmap item carry the roadmap phase in italics.
 - Moved into the [MCP Toolkit](../../../README.md) suite repo as `tools/mcp-frisk/` (2026-12-04), next to mcp-tool-rugpull-gate. The repo was renamed `mcp-frisk` → `mcp-toolkit`; the demo is now `mcp-toolkit-demo.ai-automation-tools.dev/mcp-frisk/`. The Cronsole templates run `<clone>/tools/mcp-frisk/dist/cli.js` (0.2.0), and the inventory report's `producer.url` is the suite repo. Install, lint, test and build run from the suite root.
 
 - `CLAUDE.md` is gone: Claude Code reads `AGENTS.md` directly.
+- A GitHub App installation token in the `ghs_APPID_JWT` format is now one `plaintext-secret` finding over the whole token. Before, the match stopped at the first `.`, so the last four and the fingerprint came from the JWT header, which every such token shares.
 
 **Added**
 - Continue's YAML configs. Discovery reads `~/.continue/config.yaml` and every `.yaml` and `.yml` file under a repo's or the home's `.continue/mcpServers/`, with the same rules as the JSON files, and a `.yaml` or `.yml` file named on the command line is read as YAML. The reader (`src/yaml.ts`, no dependency) follows anchors, aliases and `<<` merges; what it can't read makes the file `unparseable` with a line. A run now checks 22 locations. *Next slices*

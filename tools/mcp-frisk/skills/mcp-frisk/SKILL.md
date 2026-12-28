@@ -3,7 +3,7 @@ name: mcp-frisk
 description: >-
   Install, run and read mcp-frisk (CLI `mcpfrisk`), an offline linter for MCP config
   files: it finds the `.mcp.json` and per-user configs that Claude Code, Claude Desktop,
-  Cursor, VS Code, Windsurf, Gemini CLI, GitHub Copilot and Continue load and flags shell-injection shapes, inline code (`node -e`),
+  Grok Build (formerly Cursor), VS Code, Windsurf, Gemini CLI, GitHub Copilot and Continue load and flags shell-injection shapes, inline code (`node -e`),
   plaintext API keys, repo-shipped servers and `.claude/settings.json` that auto-starts
   them, without starting a server or touching the network. Use when the user asks to
   "scan / audit / lint / frisk my MCP config", "check this repo's .mcp.json before I open
