@@ -36,6 +36,9 @@ export const SECRET_PATTERNS: SecretPattern[] = [
   { provider: "OpenAI API key", type: "api-key", pattern: `${EDGE}(sk-(?!ant-)(?:proj-|svcacct-|admin-)?)[A-Za-z0-9_-]{20,}` },
   { provider: "Hugging Face token", type: "api-key", pattern: `${EDGE}(hf_)[A-Za-z0-9]{30,}` },
   { provider: "AWS access key id", type: "access-key", pattern: `${EDGE}(AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])` },
+  // App installation tokens can be `ghs_APPID_JWT`: take all three JWT parts, or the fingerprint
+  // would cover only the header, which every such token shares.
+  { provider: "GitHub token", type: "personal-access-token", pattern: `${EDGE}(ghs_)[A-Za-z0-9_-]{20,}(?:\\.[A-Za-z0-9_-]+){2}` },
   { provider: "GitHub token", type: "personal-access-token", pattern: `${EDGE}(gh[pousr]_|github_pat_)[A-Za-z0-9_]{22,}` },
   { provider: "Stripe key", type: "api-key", pattern: `${EDGE}((?:sk|rk)_(?:live|test)_|sk_org_)[A-Za-z0-9]{16,}` },
 ];

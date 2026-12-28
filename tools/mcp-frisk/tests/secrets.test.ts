@@ -41,6 +41,15 @@ test("a Stripe organization key (sk_org_) is named; a bare prefix is not", () =>
   assert.deepEqual(hits, [["org", "Stripe key", "sk_org_…zZ9y"]]);
 });
 
+test("a GitHub ghs_APPID_JWT installation token is one hit, whole", () => {
+  // Obviously fake: the three JWT parts differ only in what follows FAKE.
+  const token = "ghs_123456_FAKEheader0for0mcpfrisk0.FAKEpayload0for0mcpfrisk0.FAKEsignature-0for-mcpfrisk-qQ7r";
+  const r = friskText(JSON.stringify({ mcpServers: { app: { command: "node", args: ["s.js"], env: { GH_TOKEN: token } } } }));
+  assert.equal(r.status, "ok");
+  const hits = r.servers.flatMap((s) => s.secrets);
+  assert.deepEqual(hits.map((h) => [h.value === token, h.shown]), [[true, "ghs_…qQ7r"]]);
+});
+
 test("a key inside a longer arg is cut out on its own, so its fingerprint is of the key", () => {
   const [openai] = secretsOf("plaintext-secret.fires.json").filter((h) => h.server === "openai");
   assert.match(openai.value, /^sk-proj-FAKE/);
