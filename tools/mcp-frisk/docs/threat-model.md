@@ -43,6 +43,9 @@ TrustFall's `node -e` payload, and `auto-enable` (high) fires on `enableAllProje
 three ways (fixture: `tests/fixtures/trustfall/`), and CVE-2026-47751 and CVE-2026-57860 at
 least get the `project-server` finding whatever the payload. Miasma stays out of scope.
 
+**Since 2026-12-28:** the same rules read a remote server's `headersHelper`, a shell command Claude
+Code runs when it connects, so a repo can't move the payload there to avoid them.
+
 ## TrustFall
 
 - **Source:** Adversa AI, 2026-05-07,

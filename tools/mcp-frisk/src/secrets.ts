@@ -1,4 +1,4 @@
-// Plaintext secrets in a server's `env` values and `args`, found by provider pattern or by entropy.
+// Plaintext secrets in a server's `env` values, `args` and `headersHelper`, found by provider pattern or by entropy.
 //
 // Browser-safe: no Node imports (ADR-001). A hit carries the raw value so the JSON report can
 // fingerprint it; everything meant for a person uses `shown`, the prefix plus the last four.
@@ -23,8 +23,8 @@ export interface SecretRule {
 }
 
 export const SECRET_RULES = {
-  known: { id: "plaintext-secret", severity: "high", title: "Plaintext API key in env or args" },
-  entropy: { id: "high-entropy-string", severity: "low", title: "High-entropy string in env or args, possibly a secret" },
+  known: { id: "plaintext-secret", severity: "high", title: "Plaintext API key in env, args or headersHelper" },
+  entropy: { id: "high-entropy-string", severity: "low", title: "High-entropy string in env, args or headersHelper, possibly a secret" },
 } as const satisfies Record<string, SecretRule>;
 
 // A key must not be glued to a longer word on its left (`xsk-...` is not an OpenAI key).
@@ -54,7 +54,7 @@ export interface SecretHit {
   /** "Anthropic API key", or undefined for an entropy hit. */
   provider?: string;
   type: CredentialType;
-  /** Where in the entry: `env NAME` or `args[2]`. */
+  /** Where in the entry: `env NAME`, `args[2]` or `headersHelper`. */
   where: string;
   line: number;
   /** The secret itself. Never print it: use `shown`. */
@@ -68,6 +68,7 @@ export function findSecrets(server: ServerEntry): SecretHit[] {
   const places = [
     ...server.env.map((v) => ({ where: `env ${v.name}`, text: v.value, line: v.line })),
     ...server.args.map((a, i) => ({ where: `args[${i}]`, text: a.value, line: a.line })),
+    ...(server.headersHelper ? [{ where: "headersHelper", text: server.headersHelper.value, line: server.headersHelper.line }] : []),
   ];
   for (const { where, text, line } of places) {
     let rest = text;

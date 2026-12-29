@@ -117,7 +117,8 @@ function addServer(inv: Inventory, file: string, r: FileReport, s: ServerReport)
   if (s.secrets.length > 0 || server.env.some((v) => SECRET_NAME.test(v.name))) capabilities.push("read-secrets");
   // Remote, or launched by npx, uvx or docker run, which fetch the package at start.
   if (server.transport === "remote" || s.allowShape) capabilities.push("network-egress");
-  if (server.command && SHELLS.has(exeName(argv(server)[0]?.value ?? ""))) capabilities.push("execute-shell");
+  // Claude Code always runs a `headersHelper` through a shell.
+  if (server.headersHelper || (server.command && SHELLS.has(exeName(argv(server)[0]?.value ?? "")))) capabilities.push("execute-shell");
 
   inv.identities.push({
     id,
