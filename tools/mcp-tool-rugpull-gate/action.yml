@@ -34,11 +34,13 @@ runs:
   using: composite
   steps:
     # The CLI runs straight from this action's src/ with Node's type stripping (22.18+). It has
-    # no runtime dependencies, so there is nothing to install.
+    # no runtime dependencies, so there is nothing to install. setup-node would otherwise turn on npm
+    # caching when the calling repo's package.json names npm as its packageManager.
     - name: Set up Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: 22
+        package-manager-cache: false
 
     # Inputs reach the shell as environment variables, never pasted into the script.
     - name: Write the SARIF report
