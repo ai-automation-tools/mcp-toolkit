@@ -4,7 +4,7 @@
 // will call it on a pasted config.
 
 import { parseJsonc } from "./jsonc.ts";
-import { autoEnableFindings, lintServer, projectServerFinding } from "./rules.ts";
+import { autoEnableFindings, lintServer, projectServerFindings } from "./rules.ts";
 import type { Finding } from "./rules.ts";
 import { findSecrets, secretFindings } from "./secrets.ts";
 import type { SecretHit } from "./secrets.ts";
@@ -18,7 +18,7 @@ export interface ServerReport {
   allowShape?: string;
   /** This server's findings, also in the file's `findings`. */
   findings: Finding[];
-  /** Secrets in its env and args. Raw values: fingerprint them, never print them. */
+  /** Secrets in its env, args and headersHelper. Raw values: fingerprint them, never print them. */
   secrets: SecretHit[];
 }
 
@@ -51,8 +51,8 @@ export function friskText(text: string, opts: FriskOptions = {}): FriskResult {
   for (const server of servers) {
     const result = lintServer(server);
     const secrets = findSecrets(server);
-    const project = opts.project ? projectServerFinding(server) : undefined;
-    const own = [...(project ? [project] : []), ...result.findings, ...secretFindings(server, secrets)].sort((a, b) => a.line - b.line);
+    const project = opts.project ? projectServerFindings(server) : [];
+    const own = [...project, ...result.findings, ...secretFindings(server, secrets)].sort((a, b) => a.line - b.line);
     reports.push({ server, allowShape: result.allowShape?.label, findings: own, secrets });
     findings.push(...own);
   }
