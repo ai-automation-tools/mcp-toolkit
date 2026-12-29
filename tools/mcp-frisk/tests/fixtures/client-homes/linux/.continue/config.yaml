@@ -1,0 +1,30 @@
+%YAML 1.1
+---
+# Continue's own config: anchors and merges are in its docs.
+name: Fixture
+version: 1.0.0
+schema: v1
+server_defaults: &server_defaults
+  command: npx
+  env:
+    NODE_ENV: production
+models:
+  - uses: example/fixture-model
+mcpServers:
+  - name: lin-files
+    <<: *server_defaults
+    args: ["-y", "example-files-mcp"]
+  - name: lin-shell
+    command: bash
+    args:
+      - -c
+      - >-
+        example-mcp
+        --stdio
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ANTHROPIC_API_KEY: sk-ant-FAKE0continue0yaml0fixture0a1b2
+  - name: lin-docs
+    type: streamable-http
+    url: https://example.com/mcp
+  - uses: example/hub-server

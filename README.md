@@ -3,7 +3,7 @@
 <h1 align="center">🔌 MCP Toolkit</h1>
 
 <p align="center">
-  <em>Offline checks for the MCP servers your coding agents load: one before you first trust a server,<br>one every time its tools change. Neither starts a server, needs an account or touches the network.</em>
+  <em>Offline checks for the MCP servers your coding agents load: before you first trust a server,<br>and every time its tools change. None of them starts a server, needs an account or touches the network.</em>
 </p>
 
 <p align="center">
@@ -33,9 +33,10 @@
 | 🔒 [**mcp-tool-rugpull-gate**](tools/mcp-tool-rugpull-gate/) | I approved this server's tools. What has it changed since, and how risky is the change? | `rugpull-gate check`, or the GitHub Action | [README](tools/mcp-tool-rugpull-gate/README.md) · [demo](https://mcp-toolkit-demo.ai-automation-tools.dev/mcp-tool-rugpull-gate/) |
 | ⚔️ [**mcp-tool-clash**](tools/mcp-tool-clash/) | Do any of my MCP servers' tools fight each other: the same name, a look-alike name, or a description that talks about another server's tool? | `mcp-tool-clash <folder>` | [README](tools/mcp-tool-clash/README.md) · [demo](https://mcp-toolkit-demo.ai-automation-tools.dev/mcp-tool-clash/) |
 | 🛡️ [**mcp-allow-audit**](tools/mcp-allow-audit/) | Do my MCP permission rules do what I think: any that do nothing, approve a server I don't have, or cover a write tool? | `mcp-allow-audit <settings.json> <.mcp.json>` | [README](tools/mcp-allow-audit/README.md) · [demo](https://mcp-toolkit-demo.ai-automation-tools.dev/mcp-allow-audit/) |
+| 👁️ [**mcp-hidden-text**](tools/mcp-hidden-text/) | Do my MCP servers' tools carry text I can't see but the model reads: invisible Unicode, bidi controls, terminal escapes or hidden markup? | `mcp-hidden-text <folder>` | [README](tools/mcp-hidden-text/README.md) · [demo](https://mcp-toolkit-demo.ai-automation-tools.dev/mcp-hidden-text/) |
 
 They cover the moments a server can hurt you: mcp-frisk before you first use it, rugpull-gate
-after you've approved it, mcp-tool-clash when several servers share one agent, and mcp-allow-audit for the approvals you gave them. All write the Agent Security Suite's
+after you've approved it, mcp-tool-clash when several servers share one agent, mcp-allow-audit for the approvals you gave them, and mcp-hidden-text for what you couldn't see when you gave them. All write the Agent Security Suite's
 [inventory format](https://ai-automation-tools.dev/schemas/agent-inventory/v0.1.json), so their
 findings land in the same place as the org's other security tools.
 
@@ -52,7 +53,7 @@ npm test           # tests every tool
 ```
 
 Then run a tool from its folder, as its README shows: `cd tools/mcp-frisk`,
-`cd tools/mcp-tool-rugpull-gate`, `cd tools/mcp-tool-clash` or `cd tools/mcp-allow-audit`. In GitHub Actions, rugpull-gate runs without a clone:
+`cd tools/mcp-tool-rugpull-gate`, `cd tools/mcp-tool-clash`, `cd tools/mcp-allow-audit` or `cd tools/mcp-hidden-text`. In GitHub Actions, rugpull-gate runs without a clone:
 
 ```yaml
 - uses: ai-automation-tools/mcp-toolkit/tools/mcp-tool-rugpull-gate@main   # pin a commit SHA

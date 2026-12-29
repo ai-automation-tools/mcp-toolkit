@@ -7,6 +7,7 @@
 //   servers                    VS Code mcp.json (workspace and user)
 //   mcp.servers                VS Code user settings.json
 //   the top level itself       a Continue `.continue/mcpServers/<name>.json` holding one server
+//   mcpServers as a list       Continue's YAML: each item names itself with `name`
 
 import { getEntry } from "./jsonc.ts";
 import type { JsonNode } from "./jsonc.ts";
@@ -52,8 +53,9 @@ const BLOCKS = ["mcpServers", "servers", "mcp", "projects"];
 /**
  * @param single When set, a file with none of the server blocks is read as one server entry with
  *   this name, the way Continue reads a JSON file in its `mcpServers` folder.
+ * @param list `mcpServers` may be a list of entries, as in Continue's YAML. No JSON client reads one.
  */
-export function extractServers(root: JsonNode | undefined, single?: string): Extracted {
+export function extractServers(root: JsonNode | undefined, single?: string, list = false): Extracted {
   const out: Extracted = { servers: [], problems: [] };
   if (root === undefined) return out;
   if (root.type !== "object") {
@@ -67,7 +69,9 @@ export function extractServers(root: JsonNode | undefined, single?: string): Ext
     return out;
   }
 
-  readBlock(out, root, "mcpServers", undefined);
+  const block = getEntry(root, "mcpServers");
+  if (list && block?.value.type === "array") readList(out, block.value.items);
+  else if (!list || block?.value.type !== "null") readBlock(out, root, "mcpServers", undefined);
   readBlock(out, root, "servers", undefined);
   const mcp = getEntry(root, "mcp");
   if (mcp?.value.type === "object") readBlock(out, mcp.value, "servers", undefined, "mcp.servers");
@@ -90,6 +94,22 @@ function readBlock(out: Extracted, parent: JsonNode, key: string, scope: string 
   }
   for (const entry of block.value.entries) {
     const parsed = readServer(entry.key, scope, entry.keyLine, entry.value);
+    if ("reason" in parsed) out.problems.push(parsed);
+    else out.servers.push(parsed);
+  }
+}
+
+function readList(out: Extracted, items: JsonNode[]): void {
+  for (const [i, item] of items.entries()) {
+    if (item.type === "null") continue; // Continue drops empty items too
+    const named = getEntry(item, "name");
+    const name = named?.value.type === "string" ? named.value.value : `(mcpServers[${i}])`;
+    const line = named?.keyLine ?? item.line;
+    if (getEntry(item, "uses") && !getEntry(item, "command") && !getEntry(item, "url")) {
+      out.problems.push({ name, line, reason: "`uses` points to a server defined elsewhere, which mcp-frisk doesn't read" });
+      continue;
+    }
+    const parsed = readServer(name, undefined, line, item);
     if ("reason" in parsed) out.problems.push(parsed);
     else out.servers.push(parsed);
   }

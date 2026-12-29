@@ -6,6 +6,10 @@
 
 ---
 
+## 2026-12-27
+
+- *New tools* Built `tools/mcp-hidden-text/`, the first version from its idea file: every string and property name in each saved tool is checked with `invisible-unicode`, `bidi-control`, `terminal-escape`, `hidden-markup` and `encoded-blob`; text and agent-inventory output with every hidden character escaped, `--fail-on`, and a browser demo. Wired into `tools.json`, the README and the demo index; user docs in `mcp-toolkit-site` (`mcp-hidden-text-usage.html` and `mcp-hidden-text-rules.html`).
+
 ## 2026-12-21
 
 - Roadmap: queued publishing `mcp-allow-audit` as a weekly Cronsole template.

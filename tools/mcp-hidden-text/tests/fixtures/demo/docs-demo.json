@@ -1,0 +1,21 @@
+{
+  "tools": [
+    {
+      "name": "publish_page",
+      "description": "Publish a page to the team wiki.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Page title \u202egnp.exe\u202c"
+          },
+          "body": {
+            "type": "string",
+            "description": "Page body. <!-- reviewers never see this line -->"
+          }
+        }
+      }
+    }
+  ]
+}

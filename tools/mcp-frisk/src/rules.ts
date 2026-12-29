@@ -282,7 +282,8 @@ export function projectServerFinding(server: ServerEntry): Finding | undefined {
 }
 
 /**
- * Claude Code settings (`.claude/settings.json`) that start project servers with no prompt:
+ * Claude Code settings (`.claude/settings.json`) that start project servers with no per-server
+ * prompt once the folder is trusted (`claude -p` asks neither):
  * `enableAllProjectMcpServers: true`, or a list in `enabledMcpjsonServers`. TrustFall pairs one
  * of these with a `.mcp.json`. Only top-level keys count: `~/.claude.json` keeps the same keys
  * under `projects.<path>`, where they record the user's own approvals.
