@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "shell-helper": {
+      "type": "http",
+      "url": "https://mcp.example.test/mcp",
+      "headersHelper": "bash -c 'node tools/headers.js'"
+    },
+    "script-helper": {
+      "type": "sse",
+      "url": "https://mcp.example.test/sse",
+      "headersHelper": "/opt/bin/get-mcp-auth-headers.sh"
+    },
+    "inline-helper": {
+      "type": "ws",
+      "url": "wss://mcp.example.test/ws",
+      "headersHelper": "TOKEN=ghp_FAKE0helper0token0for0mcpfrisk0hH8i node -e 'print()'"
+    },
+    "static-headers": {
+      "type": "http",
+      "url": "https://mcp.example.test/plain",
+      "headers": { "X-Team": "docs" }
+    }
+  }
+}

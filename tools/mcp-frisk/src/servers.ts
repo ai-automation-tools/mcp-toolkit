@@ -33,6 +33,8 @@ export interface ServerEntry {
   command?: StringAt;
   args: StringAt[];
   env: EnvVar[];
+  /** A remote server's `headersHelper`: a shell command line Claude Code runs when it connects. */
+  headersHelper?: StringAt;
 }
 
 /** A server entry, or a server block, that couldn't be read as one. */
@@ -151,6 +153,13 @@ function readServer(name: string, scope: string | undefined, line: number, node:
     for (const v of env.value.entries) {
       if (v.value.type === "string") server.env.push({ name: v.key, value: v.value.value, line: v.value.line });
     }
+  }
+
+  // Claude Code ignores the key on a stdio server, so a bad one there mustn't hide the command.
+  const helper = getEntry(node, "headersHelper");
+  if (helper && helper.value.type !== "string" && !command) return problem(`\`headersHelper\` is ${article(helper.value.type)}, not a string`);
+  if (helper?.value.type === "string" && helper.value.value.trim() !== "") {
+    server.headersHelper = { value: helper.value.value, line: helper.value.line };
   }
   return server;
 }

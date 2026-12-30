@@ -48,7 +48,7 @@ export interface CodeFlagRule {
   families: CodeFlagFamily[];
 }
 
-/** A regex run over `command` and every arg. `{match}` in the message is the matched text. */
+/** A regex run over `command`, every arg and `headersHelper`. `{match}` in the message is the matched text. */
 export interface PatternRule {
   kind: "pattern";
   id: string;
@@ -56,7 +56,7 @@ export interface PatternRule {
   title: string;
   pattern: string;
   message: string;
-  /** Skip args wrapped whole in single quotes, where a POSIX shell wouldn't expand anything. */
+  /** Skip single-quoted text, where a POSIX shell wouldn't expand anything (an arg only when wrapped whole). */
   skipSingleQuoted?: boolean;
 }
 
@@ -129,7 +129,7 @@ export const RULES: Rule[] = [
     kind: "pattern",
     id: "command-substitution",
     severity: "high",
-    title: "Command substitution in command or args",
+    title: "Command substitution in command, args or headersHelper",
     pattern: "`|\\$\\(",
     message: "command substitution ({match}) runs another command wherever a shell reads this",
   },
@@ -137,7 +137,7 @@ export const RULES: Rule[] = [
     kind: "pattern",
     id: "shell-variable",
     severity: "medium",
-    title: "Unquoted shell variable in command or args",
+    title: "Unquoted shell variable in command, args or headersHelper",
     pattern: "(?<![\\\\$])\\$[A-Za-z_][A-Za-z0-9_]*",
     message: "unquoted shell variable {match} is expanded by whatever shell reads it",
     skipSingleQuoted: true,
@@ -146,7 +146,7 @@ export const RULES: Rule[] = [
     kind: "pattern",
     id: "shell-operator",
     severity: "medium",
-    title: "Shell operator in command or args",
+    title: "Shell operator in command, args or headersHelper",
     pattern: "&&|\\|\\||;|\\|",
     message: "shell operator {match} chains or pipes commands wherever a shell reads this",
   },
@@ -189,61 +189,147 @@ export function matchAllowShape(line: StringAt[]): AllowShape | undefined {
 
 export interface LintResult {
   findings: Finding[];
-  /** Set when the server is in a known launcher shape and so has no findings. */
+  /** Set when the server's command is in a known launcher shape and so has no findings of its own. */
   allowShape?: AllowShape;
 }
 
+/**
+ * Split a shell command line into its simple commands, each a list of words with the quotes
+ * removed. `expandable` is the text with single-quoted parts blanked.
+ * ponytail: splits on POSIX quoting only, no heredocs, `$'...'` or cmd.exe `^` escapes; the
+ * pattern rules still read the raw text.
+ */
+export function splitShell(text: string): { commands: string[][]; expandable: string } {
+  let current: string[] = [];
+  const commands = [current];
+  let expandable = "";
+  let word: string | undefined;
+  let quoted = "";
+  const endWord = () => {
+    if (word !== undefined) current.push(word);
+    word = undefined;
+  };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+    expandable += quoted === "'" ? " " : ch;
+    if (ch === "\\" && quoted !== "'" && (next === '"' || (next === "'" && !quoted))) {
+      word = (word ?? "") + next;
+      expandable += next;
+      i++;
+    } else if (quoted) {
+      if (ch === quoted) quoted = "";
+      else word = (word ?? "") + ch;
+    } else if (ch === "'" || ch === '"') {
+      quoted = ch;
+      word ??= "";
+    } else if (ch === "\\" && (next === "\n" || next === "\r")) {
+      i += text.startsWith("\r\n", i + 1) ? 2 : 1; // a line continuation
+    } else if (";|&()`\r\n".includes(ch)) {
+      endWord();
+      commands.push((current = []));
+    } else if (/\s/.test(ch)) {
+      endWord();
+    } else {
+      word = (word ?? "") + ch;
+    }
+  }
+  endWord();
+  return { commands: commands.filter((c) => c.length > 0), expandable };
+}
+
 export function lintServer(server: ServerEntry, rules: Rule[] = RULES): LintResult {
-  if (server.transport !== "stdio" || !server.command) return { findings: [] };
   const line = argv(server);
   const allowShape = matchAllowShape(line);
-  if (allowShape) return { findings: [], allowShape };
+  const helper = server.headersHelper;
+  const shell = helper && splitShell(helper.value);
 
   const findings: Finding[] = [];
   const add = (rule: Rule, severity: Severity, at: number, message: string) =>
     findings.push({ ruleId: `mcp-frisk/${rule.id}`, severity, title: rule.title, server: server.name, scope: server.scope, line: at, message });
 
+  const addMatches = (rule: PatternRule, text: string, at: number, note = "") => {
+    const shown = new Set([...text.matchAll(new RegExp(rule.pattern, "g"))].map((m) => quote(m[0])));
+    // A function, so a `$` in the matched text isn't read as a replacement pattern.
+    for (const match of shown) add(rule, rule.severity, at, rule.message.replace("{match}", () => match) + note);
+  };
+
   for (const rule of rules) {
-    if (rule.kind === "code-flag") {
-      const hit = codeFlag(rule, line);
-      if (hit) add(rule, hit.severity, hit.line, hit.message);
-      continue;
+    if (line.length > 0 && !allowShape) {
+      if (rule.kind === "code-flag") {
+        const { hit } = codeFlag(rule, line);
+        if (hit) add(rule, hit.severity, hit.line, hit.message);
+      } else {
+        for (const token of line) {
+          if (rule.skipSingleQuoted && /^'.*'$/s.test(token.value)) continue;
+          addMatches(rule, token.value, token.line);
+        }
+      }
     }
-    const re = new RegExp(rule.pattern, "g");
-    for (const token of line) {
-      if (rule.skipSingleQuoted && /^'.*'$/s.test(token.value)) continue;
-      const seen = new Set<string>();
-      for (const m of token.value.matchAll(re)) {
-        const shown = quote(m[0]);
-        if (seen.has(shown)) continue;
-        seen.add(shown);
-        add(rule, rule.severity, token.line, rule.message.replace("{match}", shown));
+    if (helper && shell) {
+      if (rule.kind === "code-flag") {
+        for (const [message, severity] of helperCodeFlags(rule, shell.commands, helper.line)) add(rule, severity, helper.line, message + IN_HELPER);
+      } else {
+        addMatches(rule, rule.skipSingleQuoted ? shell.expandable : helper.value, helper.line, IN_HELPER);
       }
     }
   }
-  return { findings };
+  return { findings, allowShape };
 }
 
-function codeFlag(rule: CodeFlagRule, line: StringAt[]): { severity: Severity; line: number; message: string } | undefined {
-  const exe = exeName(line[0].value);
+const IN_HELPER = " (in headersHelper)";
+
+/**
+ * The code flags in a `headersHelper`, message to severity. Any word may be the program, not just
+ * the first, so `exec bash -c`, `FOO=1 bash -c` and `true && bash -c` are all seen.
+ */
+function helperCodeFlags(rule: CodeFlagRule, commands: string[][], at: number): Map<string, Severity> {
+  const hits = new Map<string, Severity>();
+  for (const words of commands) {
+    const line = words.map((value) => ({ value, line: at }));
+    // How far each family has been read without a hit. A later start before that point would only
+    // read the same words again, and a hostile file could make that quadratic.
+    const read = new Map<CodeFlagFamily, number>();
+    for (let i = 0; i < line.length; i++) {
+      const { hit, family, end } = codeFlag(rule, line, i, read);
+      if (hit) {
+        hits.set(hit.message, hit.severity);
+        break;
+      }
+      if (family) read.set(family, end);
+    }
+  }
+  return hits;
+}
+
+interface CodeFlagScan {
+  hit?: { severity: Severity; line: number; message: string };
+  /** The family of the program at `start`, if the rule has one for it and it was read. */
+  family?: CodeFlagFamily;
+  /** Where reading stopped. */
+  end: number;
+}
+
+function codeFlag(rule: CodeFlagRule, line: StringAt[], start = 0, read?: Map<CodeFlagFamily, number>): CodeFlagScan {
+  const exe = exeName(line[start].value);
   const family = rule.families.find((f) => f.names.includes(exe));
-  if (!family) return undefined;
+  if (!family || start < (read?.get(family) ?? 0)) return { end: start };
   const flag = new RegExp(family.flag, "i");
   const stop = new RegExp(family.stopAt, "i");
-  for (let i = 1; i < line.length; i++) {
+  for (let i = start + 1; i < line.length; i++) {
     const arg = line[i].value;
     if (flag.test(arg)) {
       const shape = family.wrappingAllowShape ? matchAllowShape(line.slice(i + 1)) : undefined;
       // Only the flag's name: `--eval=<code>` must not echo the code, which may hold a key.
       const base = rule.message.replace("{run}", `"${exe} ${arg.split("=")[0].toLowerCase()}"`);
       if (shape && family.wrappingAllowShape) {
-        return { severity: family.wrappingAllowShape.severity, line: line[i].line, message: `${base}; wrapping ${shape.label} is ${family.wrappingAllowShape.note}` };
+        return { hit: { severity: family.wrappingAllowShape.severity, line: line[i].line, message: `${base}; wrapping ${shape.label} is ${family.wrappingAllowShape.note}` }, family, end: i };
       }
-      return { severity: rule.severity, line: line[i].line, message: base };
+      return { hit: { severity: rule.severity, line: line[i].line, message: base }, family, end: i };
     }
-    if (stop.test(arg)) return undefined;
+    if (stop.test(arg)) return { family, end: i };
   }
-  return undefined;
+  return { family, end: line.length };
 }
 
 /** Quote a matched token for a message, cut short so a key-shaped variable name is never whole. */
@@ -269,16 +355,25 @@ export const CONTEXT_RULES = {
 /**
  * A repo's `.mcp.json` (or `.vscode/`, `.cursor/` mcp.json) that defines a stdio server: whoever
  * clones the repo runs that command once the client enables the project's servers. Every repo-borne
- * attack in docs/threat-model.md has this shape, whatever the command looks like.
+ * attack in docs/threat-model.md has this shape, whatever the command looks like. A remote server's
+ * `headersHelper` is such a command too.
  */
-export function projectServerFinding(server: ServerEntry): Finding | undefined {
-  if (server.transport !== "stdio" || !server.command) return undefined;
+export function projectServerFindings(server: ServerEntry): Finding[] {
   const { id, severity, title } = CONTEXT_RULES.projectServer;
-  const exe = quote(exeName(argv(server)[0]?.value ?? server.command.value));
-  return {
-    ruleId: `mcp-frisk/${id}`, severity, title, server: server.name, scope: server.scope, line: server.command.line,
-    message: `the repo ships this server: the client runs ${exe} on this machine once project servers are enabled`,
-  };
+  const finding = (line: number, message: string): Finding =>
+    ({ ruleId: `mcp-frisk/${id}`, severity, title, server: server.name, scope: server.scope, line, message });
+  const out: Finding[] = [];
+  if (server.command) {
+    const exe = quote(exeName(argv(server)[0]?.value ?? server.command.value));
+    out.push(finding(server.command.line, `the repo ships this server: the client runs ${exe} on this machine once project servers are enabled`));
+  }
+  if (server.headersHelper) {
+    // Not a leading `KEY=value`, whose value may be a secret.
+    const program = splitShell(server.headersHelper.value).commands.flat().find((w) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w));
+    const exe = program === undefined ? "a command" : quote(exeName(program));
+    out.push(finding(server.headersHelper.line, `the repo ships this server's headersHelper: Claude Code runs ${exe} in a shell on this machine when it connects, once the folder is trusted`));
+  }
+  return out;
 }
 
 /**

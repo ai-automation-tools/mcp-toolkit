@@ -96,12 +96,15 @@ instead and shows paths relative to it; a `--repo` folder that isn't there exits
 | `mcp-frisk/shell-wrapper` | high (low for `cmd /c npx -y <pkg>`) | `sh/bash/zsh -c`, `cmd /c` or `/k`, `powershell`/`pwsh -c`, `-Command`, `-EncodedCommand` |
 | `mcp-frisk/inline-code` | high | `node`/`bun -e/-p/--eval`, `python -c`, `deno eval`, `ruby`/`perl -e`, `php -r` |
 | `mcp-frisk/auto-enable` | high | Claude Code settings with `enableAllProjectMcpServers: true` or a non-empty `enabledMcpjsonServers` at the top level |
-| `mcp-frisk/command-substitution` | high | A backtick or `$(` in `command` or `args` |
+| `mcp-frisk/command-substitution` | high | A backtick or `$(` in `command`, `args` or `headersHelper` |
 | `mcp-frisk/plaintext-secret` | high | Anthropic, OpenAI, Hugging Face, AWS, GitHub or Stripe key in `env` or an arg |
 | `mcp-frisk/shell-variable` | medium | A bare `$NAME` (`${NAME}` and `${env:NAME}` don't fire) |
 | `mcp-frisk/shell-operator` | medium | `;`, `&&`, `\|\|` or `\|` in `command` or `args` |
 | `mcp-frisk/high-entropy-string` | low | 20+ chars, mixed case and digits, 4+ bits of entropy per char |
-| `mcp-frisk/project-server` | info | Any local-command server in a discovered repo config |
+| `mcp-frisk/project-server` | info | Any local-command server, or remote server with a `headersHelper`, in a discovered repo config |
+
+The shell, inline-code and secret rules also read a remote server's `headersHelper`, a shell command
+Claude Code runs when it connects; those messages say `headersHelper`.
 
 `npx -y <pkg>`, `uvx` and `docker run` pass. No rule emits `critical` today, so
 `--fail-on critical` never fails. The full rule text is at https://mcp-toolkit.ai-automation-tools.dev/docs/mcp-frisk-rules.html.
