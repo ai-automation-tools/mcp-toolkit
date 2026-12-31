@@ -2,3 +2,6 @@
 # the fixture moved to tools/mcp-frisk/. .gitleaks.toml allows the new path only, so the old one
 # still shows up in history scans. Not a secret.
 661c1a6e5f5efd5f34e5cb6e3a04b31d63bc2f2b:tests/fixtures/rules/plaintext-secret.fires.json:stripe-access-token:32
+
+# The alphabet in base64, planted as an encoded blob for mcp-hidden-text to find. Not a secret.
+93aa9599c37e9b6fbc0ff3656a472d8652df8157:tools/mcp-hidden-text/tests/fixtures/low/blob-demo.json:generic-api-key:5
