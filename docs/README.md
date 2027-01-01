@@ -19,6 +19,7 @@
 |:---|:---|
 | [**🗺️ ROADMAP.md**](ROADMAP.md) | From two single-tool repos to one MCP suite that new tools join as folders. |
 | [**📝 CHANGELOG.md**](CHANGELOG.md) | Suite-wide changes, newest first. |
+| [**💡 ideas/**](ideas/README.md) | One spec per proposed tool. |
 
 ## 🔌 Per-tool docs
 
