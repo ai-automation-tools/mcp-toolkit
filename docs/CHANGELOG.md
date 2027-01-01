@@ -6,6 +6,10 @@
 
 ---
 
+## 2027-01-01
+
+- Docs: `docs/ideas/` has an index, linked from the docs hub.
+
 ## 2026-12-31
 
 - Roadmap: queued the idea `mcp-hint-check` (tool annotations that contradict the tool) under *New tools*, spec in `docs/ideas/mcp-hint-check.md`.
